@@ -13,7 +13,7 @@
     <header class="header">
       <div class="badge-row">
         <span class="badge">SISP</span>
-        <span class="version">v2.4</span>
+        <span class="version">v2.6</span>
         <div id="activeAiBadge" class="active-ai-badge" title="Provedor e Modelo de IA Ativos">🌐 Gemini 2.5 Flash</div>
         <button class="btn-regras-header" id="btnRegrasToggle">
           ⚙ REGRAS
@@ -178,6 +178,7 @@
                   <option value="aguardar_outro_elemento" style="background:#1a2235;color:white;">Aguardar outro elemento</option>
                   <option value="rel_invest_sem_autoria" style="background:#1a2235;color:white;">Rel. Invest. s/ Autoria</option>
                   <option value="oitivas_preliminares_testemunha" style="background:#1a2235;color:white;">(OITIVAS PRELIMINARES-TESTEMUNHA)</option>
+                  <optgroup id="optgroupCustomRules" label="── MEUS DESPACHOS PERSONALIZADOS ──" class="hidden"></optgroup>
                 </select>
               </div>
             </div>
@@ -302,6 +303,29 @@
         <p class="section-desc">Defina qual policial recebe cada tipo de fato.</p>
         <div id="rulesContainer"></div>
         <button class="btn-add" id="btnAddRule">+ Adicionar Regra</button>
+      </section>
+
+      <section class="section" id="secCustomRules">
+        <div class="section-header-row">
+          <h2 class="section-title">📝 Despachos Personalizados (Até 20)</h2>
+          <span id="customRulesCounter" class="custom-rules-counter">(0 de 20 cadastrados)</span>
+        </div>
+        <p class="section-desc">Crie modelos de despachos próprios vinculados a policiais.</p>
+
+        <!-- Card de Orientação e Instrução -->
+        <div class="custom-instruction-card">
+          <div class="custom-instruction-header">
+            <span class="custom-instruction-icon">ℹ️</span>
+            <strong>Instrução de formato:</strong>
+          </div>
+          <p class="custom-instruction-text">
+            Entre os primeiros parênteses <strong>( ... )</strong>: O sistema extrai apenas o que estiver dentro (ex: <em>"Furto de Celular"</em>) e adiciona como uma nova opção dentro do menu suspenso <strong>＋ INSERIR OUTRO DESPACHO</strong>.<br>
+            O que estiver fora do primeiro parêntese será o texto completo do despacho inserido no SISP.
+          </p>
+        </div>
+
+        <div id="customRulesContainer"></div>
+        <button class="btn-add" id="btnAddCustomRule">+ Adicionar Despacho Personalizado</button>
       </section>
     </div>
 

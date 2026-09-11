@@ -145,6 +145,7 @@ const STEP_FRAME_TYPE = {
 };
 
 let rules = [];
+let customRules = [];
 let logs = [];
 let currentTipo = null;
 let currentDespacho = null;
@@ -673,6 +674,7 @@ async function initApp() {
   // 4. Carrega configurações, migra chaves legadas e renderiza regras/logs
   chrome.storage.local.get([
     'rules',
+    'customRules',
     'logs',
     'googleApiKey',
     'geminiModel',
@@ -681,8 +683,9 @@ async function initApp() {
     'providerModels',
     'enableWebSearch'
   ], data => {
-    // Garante que rules e logs sejam sempre arrays
+    // Garante que rules, customRules e logs sejam sempre arrays
     rules = Array.isArray(data.rules) ? data.rules : [];
+    customRules = Array.isArray(data.customRules) ? data.customRules : [];
     logs = Array.isArray(data.logs) ? data.logs : [];
 
     // Migração e carregamento transparente de Multiprovedores
@@ -704,6 +707,8 @@ async function initApp() {
     try {
       loadAiConfigUI();
       renderRules();
+      renderCustomRules();
+      updateCustomRulesMenu();
       renderLogs();
       checkTab();
     } catch (err) {
@@ -1548,6 +1553,166 @@ document.getElementById('btnAddRule').addEventListener('click', () => {
   }
 });
 
+// ---- DESPACHOS PERSONALIZADOS (ATÉ 20) ----
+function parseCustomRule(rawText) {
+  if (!rawText || typeof rawText !== 'string' || !rawText.trim()) return null;
+  const trimmed = rawText.trim();
+  const match = trimmed.match(/^\s*\(([^)]+)\)\s*([\s\S]*)$/);
+  if (match) {
+    const label = match[1].trim();
+    const despacho = match[2].trim();
+    return {
+      label: label || 'Personalizado',
+      despacho: despacho || label
+    };
+  } else {
+    return {
+      label: trimmed.length > 25 ? trimmed.slice(0, 25).trim() + '...' : trimmed,
+      despacho: trimmed
+    };
+  }
+}
+
+function saveCustomRules() {
+  chrome.storage.local.set({ customRules }, () => {
+    console.log('[Despacho IA] Despachos personalizados salvos com sucesso');
+  });
+  updateCustomRulesMenu();
+  updateCustomRulesCounter();
+}
+
+function updateCustomRulesCounter() {
+  const counterEl = document.getElementById('customRulesCounter');
+  if (counterEl) {
+    counterEl.textContent = `(${customRules.length} de 20 cadastrados)`;
+  }
+  const btnAdd = document.getElementById('btnAddCustomRule');
+  if (btnAdd) {
+    const isMax = customRules.length >= 20;
+    btnAdd.disabled = isMax;
+    btnAdd.title = isMax ? 'Limite máximo de 20 despachos atingido' : '+ Adicionar Despacho Personalizado';
+  }
+}
+
+function renderCustomRules() {
+  const c = document.getElementById('customRulesContainer');
+  if (!c) return;
+
+  updateCustomRulesCounter();
+
+  if (!Array.isArray(customRules) || customRules.length === 0) {
+    c.innerHTML = '<p style="color:var(--muted);font-size:11px;text-align:center;padding:12px 0;">Nenhum despacho personalizado cadastrado.</p>';
+    return;
+  }
+
+  c.innerHTML = '';
+  customRules.forEach((rule, i) => {
+    if (!rule) return;
+    const div = document.createElement('div');
+    div.className = 'custom-rule-item';
+    div.innerHTML = `
+      <div class="custom-rule-header">
+        <span class="slot-badge">#${i + 1}</span>
+      </div>
+      <button class="rule-remove cr-remove" data-i="${i}" title="Excluir regra">×</button>
+      <label>Despacho & Título (Menu Suspenso)</label>
+      <textarea class="cr-text" data-i="${i}" placeholder="Ex: (Furto de Celular) Solicito diligências preliminares no local dos fatos e requisição das imagens de segurança.">${escapeHtml(rule.rawText || '')}</textarea>
+      <label>Nome do Policial</label>
+      <input type="text" class="cr-pol" data-i="${i}" placeholder="Nome completo do policial conforme SISP" value="${escapeHtml(rule.policial || '')}">
+    `;
+    c.appendChild(div);
+  });
+
+  // Reatribui listeners
+  c.querySelectorAll('.cr-text').forEach(ta => {
+    ta.addEventListener('input', e => {
+      const idx = +e.target.dataset.i;
+      if (customRules[idx]) {
+        customRules[idx].rawText = e.target.value;
+        saveCustomRules();
+      }
+    });
+  });
+
+  c.querySelectorAll('.cr-pol').forEach(inp => {
+    inp.addEventListener('input', e => {
+      const idx = +e.target.dataset.i;
+      if (customRules[idx]) {
+        const val = e.target.value.toUpperCase();
+        customRules[idx].policial = val;
+        e.target.value = val;
+        saveCustomRules();
+      }
+    });
+  });
+
+  c.querySelectorAll('.cr-remove').forEach(btn => {
+    btn.addEventListener('click', e => {
+      const idx = +e.currentTarget.dataset.i;
+      customRules.splice(idx, 1);
+      saveCustomRules();
+      renderCustomRules();
+    });
+  });
+}
+
+const btnAddCustomRuleEl = document.getElementById('btnAddCustomRule');
+if (btnAddCustomRuleEl) {
+  btnAddCustomRuleEl.addEventListener('click', () => {
+    if (customRules.length >= 20) {
+      addLog('Limite máximo de 20 despachos personalizados atingido.', 'warning');
+      return;
+    }
+    customRules.push({ rawText: '', policial: '' });
+    saveCustomRules();
+    renderCustomRules();
+
+    // Focar no novo campo textarea
+    const textareas = document.querySelectorAll('#customRulesContainer .cr-text');
+    if (textareas.length > 0) {
+      textareas[textareas.length - 1].focus();
+    }
+  });
+}
+
+function updateCustomRulesMenu() {
+  const select = document.getElementById('selectManualTipo');
+  if (!select) return;
+
+  let optgroup = document.getElementById('optgroupCustomRules');
+  if (!optgroup) {
+    optgroup = document.createElement('optgroup');
+    optgroup.id = 'optgroupCustomRules';
+    optgroup.label = '── MEUS DESPACHOS PERSONALIZADOS ──';
+    select.appendChild(optgroup);
+  }
+
+  optgroup.innerHTML = '';
+
+  let validCount = 0;
+  customRules.forEach((rule, idx) => {
+    if (!rule || !rule.rawText || !rule.rawText.trim()) return;
+    const parsed = parseCustomRule(rule.rawText);
+    if (!parsed) return;
+
+    validCount++;
+    const opt = document.createElement('option');
+    opt.value = `custom_${idx}`;
+    opt.style.background = '#1a2235';
+    opt.style.color = '#38bdf8';
+    opt.textContent = parsed.label;
+    optgroup.appendChild(opt);
+  });
+
+  if (validCount > 0) {
+    optgroup.classList.remove('hidden');
+    optgroup.style.display = '';
+  } else {
+    optgroup.classList.add('hidden');
+    optgroup.style.display = 'none';
+  }
+}
+
 // ---- LOG ----
 function addLog(msg, level = 'info') {
   const now = new Date();
@@ -1610,8 +1775,25 @@ document.getElementById('btnM4').addEventListener('click', async () => {
   isAutoMode = false;
   const tipo = document.getElementById('selectManualTipo').value;
   if (!tipo && !currentDespacho) { addLog('Selecione o tipo de despacho', 'warning'); return; }
-  const desp = tipo ? DESPACHOS[tipo] : currentDespacho;
-  const pol = tipo ? getPolicial(tipo) : currentPolicial;
+
+  let desp = currentDespacho;
+  let pol = currentPolicial;
+
+  if (tipo) {
+    if (tipo.startsWith('custom_')) {
+      const idx = parseInt(tipo.replace('custom_', ''), 10);
+      const item = customRules[idx];
+      if (item) {
+        const parsed = parseCustomRule(item.rawText);
+        desp = parsed ? parsed.despacho : item.rawText;
+        pol = item.policial ? item.policial.toUpperCase() : '';
+      }
+    } else {
+      desp = DESPACHOS[tipo];
+      pol = getPolicial(tipo);
+    }
+  }
+
   document.getElementById('destinatarioName').textContent = pol || 'Nenhum policial';
   await sendToTab('STEP4_INSERT_DESPACHO', { despacho: desp, rules });
 });
@@ -1620,7 +1802,26 @@ document.getElementById('btnM5').addEventListener('click', async () => {
   console.log('[Popup] Botão M5 clicado');
   isAutoMode = false;
   const tipo = document.getElementById('selectManualTipo').value;
-  const pol = tipo ? getPolicial(tipo) : (currentPolicial || getPolicial(currentTipo));
+  let pol = currentPolicial;
+
+  if (tipo) {
+    if (tipo.startsWith('custom_')) {
+      const idx = parseInt(tipo.replace('custom_', ''), 10);
+      const item = customRules[idx];
+      pol = item && item.policial ? item.policial.toUpperCase() : '';
+    } else {
+      pol = getPolicial(tipo);
+    }
+  } else if (!pol && currentTipo) {
+    if (currentTipo.startsWith('custom_')) {
+      const idx = parseInt(currentTipo.replace('custom_', ''), 10);
+      const item = customRules[idx];
+      pol = item && item.policial ? item.policial.toUpperCase() : '';
+    } else {
+      pol = getPolicial(currentTipo);
+    }
+  }
+
   await sendToTab('STEP5_INCLUIR_DESTINATARIO', { policial: pol });
 });
 
@@ -1642,16 +1843,36 @@ document.getElementById('selectManualTipo').addEventListener('change', async (e)
   const tipo = e.target.value;
   if (!tipo) return;
   isAutoMode = false;
+
+  let desp = '';
+  let pol = '';
+  let label = '';
+
+  if (tipo.startsWith('custom_')) {
+    const idx = parseInt(tipo.replace('custom_', ''), 10);
+    const item = customRules[idx];
+    if (item) {
+      const parsed = parseCustomRule(item.rawText);
+      desp = parsed ? parsed.despacho : item.rawText;
+      pol = item.policial ? item.policial.toUpperCase() : '';
+      label = parsed ? parsed.label : 'Despacho Personalizado';
+    }
+  } else {
+    desp = DESPACHOS[tipo];
+    pol = getPolicial(tipo);
+    label = TIPO_LABELS[tipo] || tipo;
+  }
+
   currentTipo = tipo;
-  currentDespacho = DESPACHOS[tipo];
-  currentPolicial = getPolicial(tipo);
+  currentDespacho = desp;
+  currentPolicial = pol;
   
   // Oculta a análise do BO e resumo IA para ficar mais minimalista
   hide('secAnalysis');
   hide('secResumoIA');
   
   document.getElementById('destinatarioName').textContent = currentPolicial || 'Nenhum policial';
-  addLog(`Inserindo despacho: ${TIPO_LABELS[tipo]}`, 'info');
+  addLog(`Inserindo despacho: ${label}`, 'info');
   setStatus('Inserindo despacho...', 'active');
   await sendToTab('STEP4_INSERT_DESPACHO', { despacho: currentDespacho, rules });
   // Reset select para o label padrão
