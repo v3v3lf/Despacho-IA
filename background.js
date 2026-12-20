@@ -73,21 +73,33 @@ chrome.windows.onRemoved.addListener(function (windowId) {
   }
 });
 
-// Robust helper to find the SISP tab
+// Robust helper to find the SISP tab (prioritizes sisp.ciasc.sc.gov.br)
 function findSispTab(callback) {
-  // Busca por URLs conhecidas do SISP (usando *://*.ciasc.sc.gov.br/* e *://*.ssp.sc.gov.br/*)
-  chrome.tabs.query({ url: ['*://*.ciasc.sc.gov.br/*', '*://*.ssp.sc.gov.br/*'] }, function (tabs) {
-    if (tabs && tabs.length > 0) {
-      // Prioriza a aba ativa no momento ou a primeira encontrada
-      var best = tabs.find(t => t.active) || tabs[0];
+  chrome.tabs.query({ url: ['*://sisp.ciasc.sc.gov.br/*'] }, function (sispTabs) {
+    if (sispTabs && sispTabs.length > 0) {
+      var best = sispTabs.find(t => t.active) || sispTabs[0];
       callback(best);
-    } else {
-      // Último recurso: qualquer aba ativa (exceto a do painel da extensão)
-      chrome.tabs.query({ active: true }, function (all) {
-        var filtered = all.filter(t => t.windowId !== panelWindowId);
-        callback(filtered.length > 0 ? filtered[0] : (all.length > 0 ? all[0] : null));
-      });
+      return;
     }
+    chrome.tabs.query({ url: ['*://backend.ssp.sc.gov.br/*'] }, function (backendTabs) {
+      if (backendTabs && backendTabs.length > 0) {
+        var bestBackend = backendTabs.find(t => t.active) || backendTabs[0];
+        callback(bestBackend);
+        return;
+      }
+      chrome.tabs.query({ url: ['*://*.ciasc.sc.gov.br/*', '*://*.ssp.sc.gov.br/*', '*://*.sc.gov.br/*'] }, function (tabs) {
+        if (tabs && tabs.length > 0) {
+          var bestOther = tabs.find(t => t.active) || tabs[0];
+          callback(bestOther);
+          return;
+        }
+        // Último recurso: qualquer aba ativa (exceto a do painel da extensão)
+        chrome.tabs.query({ active: true }, function (all) {
+          var filtered = all.filter(t => t.windowId !== panelWindowId);
+          callback(filtered.length > 0 ? filtered[0] : (all.length > 0 ? all[0] : null));
+        });
+      });
+    });
   });
 }
 
@@ -123,7 +135,7 @@ chrome.runtime.onMessage.addListener(function (message, sender, sendResponse) {
             chrome.runtime.lastError;
           });
         });
-        sendResponse({ ok: true, sentTo: frames.length });
+        sendResponse({ ok: true, sentTo: frames.length, frameUrls: frames.map(f => f.url || '') });
       });
     };
 

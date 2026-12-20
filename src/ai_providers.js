@@ -15,20 +15,16 @@ const AI_PROVIDERS_CONFIG = {
     supportsGrounding: true,
     modelGroups: [
       {
-        label: '⚡ Ultra-Rápidos / Econômicos',
+        label: '⚡ Rápidos / Econômicos',
         models: [
           { id: 'gemini-2.5-flash', name: 'Gemini 2.5 Flash (⚡ Recomendado / Inteligente)' },
-          { id: 'gemini-3.5-flash', name: 'Gemini 3.5 Flash (⚡⚡ Alta Performance)' },
-          { id: 'gemini-3.1-flash-lite', name: 'Gemini 3.1 Flash Lite (⚡⚡⚡ Ultra Rápido)' },
-          { id: 'gemini-2.5-flash-lite', name: 'Gemini 2.5 Flash Lite (⚡ Leve)' },
-          { id: 'gemini-1.5-flash-002', name: 'Gemini 1.5 Flash 002 (Estável / Free Tier)' }
+          { id: 'gemini-2.5-flash-lite', name: 'Gemini 2.5 Flash Lite (⚡⚡ Ultra Leve / Econômico)' }
         ]
       },
       {
         label: '🧠 Raciocínio Avançado / Pro',
         models: [
-          { id: 'gemini-2.5-pro', name: 'Gemini 2.5 Pro (🧠 Alta Precisão Policial / SISP)' },
-          { id: 'gemini-3.1-pro-preview', name: 'Gemini 3.1 Pro Preview (🧠 Estado da Arte)' }
+          { id: 'gemini-2.5-pro', name: 'Gemini 2.5 Pro (🧠 Alta Precisão Policial / SISP)' }
         ]
       }
     ]
@@ -48,15 +44,16 @@ const AI_PROVIDERS_CONFIG = {
         label: '⚡ Rápidos & Equilibrados',
         models: [
           { id: 'gpt-4o-mini', name: 'GPT-4o Mini (⚡ Rápido e Econômico)' },
+          { id: 'gpt-4.1-mini', name: 'GPT-4.1 Mini (⚡ Alta Precisão / Custo Baixo)' },
           { id: 'gpt-4o', name: 'GPT-4o (🧠 Modelo Flagship Multimodal)' },
-          { id: 'gpt-4-turbo', name: 'GPT-4 Turbo (Estável / Contexto Amplo)' }
+          { id: 'gpt-4.1', name: 'GPT-4.1 (🧠 Contexto Amplo e Redação)' }
         ]
       },
       {
         label: '🧠 Raciocínio Profundo (o-Series)',
         models: [
-          { id: 'o3-mini', name: 'o3-mini (🧠 Raciocínio Ágil)' },
-          { id: 'o1', name: 'o1 (🧠 Raciocínio Complexo Avançado)' }
+          { id: 'o4-mini', name: 'o4-mini (🧠 Raciocínio Rápido e Atual)' },
+          { id: 'o3-mini', name: 'o3-mini (🧠 Raciocínio Ágil)' }
         ]
       }
     ]
@@ -69,21 +66,21 @@ const AI_PROVIDERS_CONFIG = {
     badgeText: 'Claude',
     apiKeyUrl: 'https://console.anthropic.com/settings/keys',
     keyPlaceholder: 'Cole sua chave de API Anthropic (sk-ant-...)',
-    defaultModel: 'claude-3-5-haiku-20241022',
+    defaultModel: 'claude-haiku-4-5',
     supportsGrounding: false,
     modelGroups: [
       {
-        label: '⚡ Claude 3.5 & 3.7 Series',
+        label: '⚡ Claude 4 Series',
         models: [
-          { id: 'claude-3-5-haiku-20241022', name: 'Claude 3.5 Haiku (⚡ Ultra Rápido)' },
-          { id: 'claude-3-5-sonnet-20241022', name: 'Claude 3.5 Sonnet (🧠 Excelente Redação Policial)' },
-          { id: 'claude-3-7-sonnet-20250219', name: 'Claude 3.7 Sonnet (🧠 Híbrido Raciocínio / Velocidade)' }
+          { id: 'claude-haiku-4-5', name: 'Claude Haiku 4.5 (⚡ Ultra Rápido / Econômico)' },
+          { id: 'claude-sonnet-4-5', name: 'Claude Sonnet 4.5 (🧠 Excelente Redação Policial)' },
+          { id: 'claude-sonnet-4-0', name: 'Claude Sonnet 4 (🧠 Equilibrado)' }
         ]
       },
       {
-        label: '💎 Modelos Claude Clássicos',
+        label: '🔄 Híbrido',
         models: [
-          { id: 'claude-3-opus-20240229', name: 'Claude 3 Opus (🧠 Alta Capacidade Analítica)' }
+          { id: 'claude-3-7-sonnet-20250219', name: 'Claude 3.7 Sonnet (Híbrido Raciocínio / Velocidade)' }
         ]
       }
     ]
@@ -104,7 +101,7 @@ const AI_PROVIDERS_CONFIG = {
         models: [
           { id: 'llama-3.3-70b-versatile', name: 'Llama 3.3 70B Versatile (⚡ Recomendado)' },
           { id: 'llama-3.1-8b-instant', name: 'Llama 3.1 8B Instant (⚡⚡ Instantâneo ~800 t/s)' },
-          { id: 'mixtral-8x7b-32768', name: 'Mixtral 8x7B (⚡ Contexto 32k)' }
+          { id: 'meta-llama/llama-4-scout-17b-16e-instruct', name: 'Llama 4 Scout 17B (⚡ Contexto Amplo)' }
         ]
       }
     ]
@@ -124,10 +121,10 @@ const AI_PROVIDERS_CONFIG = {
         label: '🔀 Roteamento Inteligente & Modelos Populares',
         models: [
           { id: 'openrouter/auto', name: 'Auto Router (Melhor Custo / Benefício)' },
-          { id: 'anthropic/claude-3.7-sonnet', name: 'Claude 3.7 Sonnet (via OpenRouter)' },
-          { id: 'openai/gpt-4o', name: 'GPT-4o (via OpenRouter)' },
-          { id: 'meta-llama/llama-3.3-70b-instruct', name: 'Llama 3.3 70B Instruct (via OpenRouter)' },
-          { id: 'google/gemini-2.5-flash', name: 'Gemini 2.5 Flash (via OpenRouter)' }
+          { id: 'google/gemini-2.5-flash', name: 'Gemini 2.5 Flash (via OpenRouter)' },
+          { id: 'openai/gpt-4o-mini', name: 'GPT-4o Mini (via OpenRouter)' },
+          { id: 'anthropic/claude-sonnet-4-5', name: 'Claude Sonnet 4.5 (via OpenRouter)' },
+          { id: 'meta-llama/llama-3.3-70b-instruct', name: 'Llama 3.3 70B Instruct (via OpenRouter)' }
         ]
       }
     ]
@@ -147,10 +144,10 @@ const AI_PROVIDERS_CONFIG = {
         label: '🌪️ Modelos Mistral Homologados',
         models: [
           { id: 'mistral-small-latest', name: 'Mistral Small (⚡ Rápido e Eficiente)' },
+          { id: 'mistral-medium-latest', name: 'Mistral Medium (Equilibrado)' },
           { id: 'mistral-large-latest', name: 'Mistral Large (🧠 Raciocínio de Alto Nível)' },
           { id: 'ministral-8b-latest', name: 'Ministral 8B (⚡ Compacto)' },
-          { id: 'codestral-latest', name: 'Codestral (Estruturação e Lógica)' },
-          { id: 'open-mixtral-8x22b', name: 'Open Mixtral 8x22B (MoE Balanceado)' }
+          { id: 'codestral-latest', name: 'Codestral (Estruturação e Lógica)' }
         ]
       }
     ]
@@ -163,16 +160,16 @@ const AI_PROVIDERS_CONFIG = {
     badgeText: 'Cohere',
     apiKeyUrl: 'https://dashboard.cohere.com/api-keys',
     keyPlaceholder: 'Cole sua chave de API Cohere',
-    defaultModel: 'command-r-08-2024',
+    defaultModel: 'command-a-03-2025',
     supportsGrounding: false,
     modelGroups: [
       {
-        label: '🌊 Linha Command-R (RAG & Síntese)',
+        label: '🌊 Linha Command (RAG & Síntese)',
         models: [
+          { id: 'command-a-03-2025', name: 'Command A (🧠 Recomendado / Síntese Policial)' },
           { id: 'command-r-08-2024', name: 'Command R (⚡ Síntese e Resumo)' },
           { id: 'command-r-plus-08-2024', name: 'Command R+ (🧠 Análise Policial Complexa)' },
-          { id: 'command-r7b-12-2024', name: 'Command R 7B (⚡ Ultraleve)' },
-          { id: 'command-light', name: 'Command Light (Econômico)' }
+          { id: 'command-r7b-12-2024', name: 'Command R 7B (⚡ Ultraleve)' }
         ]
       }
     ]
@@ -185,20 +182,87 @@ const AI_PROVIDERS_CONFIG = {
     badgeText: 'Cerebras',
     apiKeyUrl: 'https://cloud.cerebras.ai/',
     keyPlaceholder: 'Cole sua chave de API Cerebras (csk-...)',
-    defaultModel: 'llama3.3-70b',
+    defaultModel: 'llama-3.3-70b',
     supportsGrounding: false,
     modelGroups: [
       {
         label: '🚀 Inferência Ultra-Acelerada (~1500 tokens/s)',
         models: [
-          { id: 'llama3.3-70b', name: 'Llama 3.3 70B (⚡⚡ Velocidade Extrema)' },
-          { id: 'llama3.1-8b', name: 'Llama 3.1 8B (⚡⚡ Instantâneo)' },
-          { id: 'llama-3.1-70b', name: 'Llama 3.1 70B (Ultra-Rápido)' }
+          { id: 'llama-3.3-70b', name: 'Llama 3.3 70B (⚡⚡ Velocidade Extrema)' },
+          { id: 'llama3.1-8b', name: 'Llama 3.1 8B (⚡⚡ Instantâneo)' }
         ]
       }
     ]
   }
 };
+
+const DEPRECATED_MODEL_MAP = {
+  gemini: {
+    'gemini-3.5-flash': 'gemini-2.5-flash',
+    'gemini-1.5-flash-002': 'gemini-2.5-flash',
+    'gemini-3.1-flash-lite': 'gemini-2.5-flash',
+    'gemini-3.1-pro-preview': 'gemini-2.5-pro'
+  },
+  openai: {
+    'gpt-4-turbo': 'gpt-4.1',
+    'o1': 'o4-mini'
+  },
+  anthropic: {
+    'claude-3-5-haiku-20241022': 'claude-haiku-4-5',
+    'claude-3-5-sonnet-20241022': 'claude-sonnet-4-5',
+    'claude-3-opus-20240229': 'claude-sonnet-4-5'
+  },
+  groq: {
+    'mixtral-8x7b-32768': 'llama-3.3-70b-versatile'
+  },
+  openrouter: {
+    'anthropic/claude-3.7-sonnet': 'anthropic/claude-sonnet-4-5'
+  },
+  mistral: {
+    'open-mixtral-8x22b': 'mistral-large-latest'
+  },
+  cohere: {
+    'command-light': 'command-a-03-2025'
+  },
+  cerebras: {
+    'llama3.3-70b': 'llama-3.3-70b',
+    'llama-3.1-70b': 'llama-3.3-70b'
+  }
+};
+
+const DEFAULT_FETCH_TIMEOUT_MS = 45000;
+
+/**
+ * Converte IDs de modelos obsoletos/descontinuados para os equivalentes ativos.
+ */
+function normalizeDeprecatedModel(providerId, modelId) {
+  const provider = getProviderConfig(providerId);
+  if (!modelId || typeof modelId !== 'string') return provider.defaultModel;
+  const trimmed = modelId.trim().replace(/^models\//, '');
+  const map = DEPRECATED_MODEL_MAP[providerId] || {};
+  return map[trimmed] || trimmed;
+}
+
+/**
+ * Executa fetch com timeout via AbortController.
+ */
+async function fetchWithTimeout(url, options, timeoutMs = DEFAULT_FETCH_TIMEOUT_MS) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    return await fetch(url, Object.assign({}, options, { signal: controller.signal }));
+  } catch (err) {
+    if (err && err.name === 'AbortError') {
+      const timeoutErr = new Error(`Tempo limite excedido aguardando resposta da API (${Math.round(timeoutMs / 1000)}s).`);
+      timeoutErr.retryable = true;
+      timeoutErr.isTimeout = true;
+      throw timeoutErr;
+    }
+    throw err;
+  } finally {
+    clearTimeout(timer);
+  }
+}
 
 /**
  * Retorna as configurações de um provedor pelo ID.
@@ -224,15 +288,14 @@ function isRetryableAIError(status, message) {
     status === 502 ||
     status === 503 ||
     status === 504 ||
-    /rate|quota|limit|overloaded|timeout|temporarily|unavailable|internal/i.test(message || '')
+    /rate|quota|limit|overloaded|timeout|tempo limite|temporarily|unavailable|internal/i.test(message || '')
   );
 }
 
 /**
  * Limpa e formata o texto retornado pela IA:
  * 1. Remove blocos de raciocínio de modelos thinking (<think>...</think>).
- * 2. Extrai blocos após RESUMO: se existirem.
- * 3. Remove prefixos redundantes.
+ * 2. Remove apenas rótulos redundantes NO INÍCIO do texto (nunca no meio do parágrafo).
  */
 function cleanAIResponseText(rawText) {
   if (!rawText) return '';
@@ -242,14 +305,8 @@ function cleanAIResponseText(rawText) {
   text = text.replace(/<think>[\s\S]*?<\/think>/gi, '').trim();
   text = text.replace(/\[THINK\][\s\S]*?\[\/THINK\]/gi, '').trim();
 
-  // 2. Extrai conteúdo após tag "RESUMO:"
-  const resumoMatch = text.match(/RESUMO:?\s*([\s\S]+)/i);
-  if (resumoMatch) {
-    text = resumoMatch[1].trim();
-  }
-
-  // 3. Remove prefixos repetitivos
-  text = text.replace(/^(Resumo do Relato Individual|Resumo do BO|Resumo|Análise do BO|Síntese dos Fatos):?\s*/i, '').trim();
+  // 2. Remove rótulos/prefixos redundantes apenas no início da resposta
+  text = text.replace(/^(?:Resumo(?:\s+do\s+(?:Relato\s+Individual|BO))?|Análise\s+do\s+BO|Síntese\s+dos\s+Fatos)\s*:\s*/i, '').trim();
 
   return text;
 }
@@ -261,14 +318,17 @@ function formatAIErrorMessage(providerId, status, rawMessage) {
   const provider = getProviderConfig(providerId);
   const msg = rawMessage || '';
 
+  if (/tempo limite|timeout/i.test(msg)) {
+    return `${provider.name} demorou demais para responder. Tente novamente ou selecione um modelo mais rápido.`;
+  }
   if (status === 401 || status === 403 || /unauthorized|invalid api key|forbidden|auth/i.test(msg)) {
     return `Chave de API do ${provider.name} inválida ou expirada. Verifique ou gere uma nova chave em: ${provider.apiKeyUrl}`;
   }
   if (status === 429 || /rate limit|quota|resource exhausted/i.test(msg)) {
     return `Limite de requisições excedido ou cota esgotada no ${provider.name}. Aguarde alguns instantes ou tente outro provedor/modelo.`;
   }
-  if (status === 404 || /not found|model/i.test(msg)) {
-    return `Modelo de IA não encontrado no ${provider.name} (${msg}). Selecione outro modelo nas configurações.`;
+  if (status === 404 || /not found|model_decommissioned|decommissioned/i.test(msg)) {
+    return `Modelo de IA não encontrado ou descontinuado no ${provider.name} (${msg}). Selecione outro modelo nas configurações.`;
   }
   if (status >= 500) {
     return `O serviço do ${provider.name} está temporariamente instável (HTTP ${status}). Tente novamente em instantes.`;
@@ -279,16 +339,23 @@ function formatAIErrorMessage(providerId, status, rawMessage) {
 /**
  * Executa uma chamada à API do Gemini (REST v1beta).
  */
-async function executeGeminiCall({ model, apiKey, prompt, systemInstruction, enableWebSearch, temperature, maxTokens }) {
-  const cleanModel = (model || 'gemini-2.5-flash').replace(/^models\//, '');
+async function executeGeminiCall({ model, apiKey, prompt, systemInstruction, enableWebSearch, temperature, maxTokens, _isGroundingFallback = false }) {
+  const cleanModel = normalizeDeprecatedModel('gemini', model || 'gemini-2.5-flash');
   const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(cleanModel)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+
+  const generationConfig = {
+    temperature: typeof temperature === 'number' ? temperature : 0.1,
+    maxOutputTokens: maxTokens || 4096
+  };
+
+  // Nos modelos Gemini 2.5 Flash/Lite, desabilita thinking tokens para evitar truncamento e acelerar resumos
+  if (/^gemini-2\.5-flash/i.test(cleanModel)) {
+    generationConfig.thinkingConfig = { thinkingBudget: 0 };
+  }
 
   const bodyPayload = {
     contents: [{ role: 'user', parts: [{ text: prompt }] }],
-    generationConfig: {
-      temperature: typeof temperature === 'number' ? temperature : 0.1,
-      maxOutputTokens: maxTokens || 1200
-    },
+    generationConfig,
     safetySettings: [
       { category: 'HARM_CATEGORY_HARASSMENT', threshold: 'BLOCK_NONE' },
       { category: 'HARM_CATEGORY_HATE_SPEECH', threshold: 'BLOCK_NONE' },
@@ -308,7 +375,7 @@ async function executeGeminiCall({ model, apiKey, prompt, systemInstruction, ena
     bodyPayload.tools = [{ google_search: {} }];
   }
 
-  const response = await fetch(endpoint, {
+  const response = await fetchWithTimeout(endpoint, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(bodyPayload)
@@ -318,6 +385,26 @@ async function executeGeminiCall({ model, apiKey, prompt, systemInstruction, ena
 
   if (!response.ok) {
     const errorMsg = data?.error?.message || `HTTP ${response.status}`;
+
+    // Fallback automático caso o modelo/chave não suporte Google Search Grounding
+    if (
+      enableWebSearch &&
+      !_isGroundingFallback &&
+      response.status === 400 &&
+      /google_search|search|grounding|tool|not supported/i.test(errorMsg)
+    ) {
+      return await executeGeminiCall({
+        model: cleanModel,
+        apiKey,
+        prompt,
+        systemInstruction,
+        enableWebSearch: false,
+        temperature,
+        maxTokens,
+        _isGroundingFallback: true
+      });
+    }
+
     const err = new Error(errorMsg);
     err.status = response.status;
     err.retryable = isRetryableAIError(response.status, errorMsg);
@@ -328,9 +415,24 @@ async function executeGeminiCall({ model, apiKey, prompt, systemInstruction, ena
   const text = (candidate.content || {}).parts
     ? candidate.content.parts.map(p => p.text || '').join('\n').trim()
     : '';
+  const finishReason = candidate.finishReason || '';
+
+  if (!text) {
+    if (finishReason === 'SAFETY' || finishReason === 'PROHIBITED_CONTENT' || finishReason === 'RECITATION') {
+      const err = new Error(`Resposta bloqueada pelos filtros do provedor (${finishReason}).`);
+      err.status = 400;
+      throw err;
+    }
+    if (finishReason === 'MAX_TOKENS') {
+      const err = new Error('O modelo esgotou o limite de tokens antes de gerar o texto final (MAX_TOKENS). Tente outro modelo ou reduza o tamanho do texto.');
+      err.status = 400;
+      throw err;
+    }
+  }
 
   return {
     rawText: text,
+    finishReason,
     groundingMetadata: candidate.groundingMetadata || null,
     usage: data.usageMetadata || null
   };
@@ -351,25 +453,25 @@ async function executeOpenAICompatibleCall({
   temperature,
   maxTokens
 }) {
+  const isReasoningModel = /^(?:o[134](?:-|$)|gpt-5)/i.test(model || '');
   const messages = [];
   if (systemInstruction) {
-    // Modelos o1/o3-mini na OpenAI preferem role 'developer' ou 'system'
-    const systemRole = (providerId === 'openai' && (model.startsWith('o1') || model.startsWith('o3'))) ? 'developer' : 'system';
+    // Modelos reasoning (o1/o3/o4/gpt-5) na OpenAI preferem role 'developer'
+    const systemRole = (providerId === 'openai' && isReasoningModel) ? 'developer' : 'system';
     messages.push({ role: systemRole, content: systemInstruction });
   }
   messages.push({ role: 'user', content: prompt });
 
   const bodyPayload = {
     model: model,
-    messages: messages,
-    temperature: (model.startsWith('o1') || model.startsWith('o3')) ? undefined : (typeof temperature === 'number' ? temperature : 0.1)
+    messages: messages
   };
 
-  // Tratamento de max_tokens vs max_completion_tokens
-  if (model.startsWith('o1') || model.startsWith('o3')) {
-    bodyPayload.max_completion_tokens = maxTokens || 1500;
+  if (isReasoningModel) {
+    bodyPayload.max_completion_tokens = maxTokens || 4096;
   } else {
-    bodyPayload.max_tokens = maxTokens || 1200;
+    bodyPayload.temperature = typeof temperature === 'number' ? temperature : 0.1;
+    bodyPayload.max_tokens = maxTokens || 2048;
   }
 
   const headers = {
@@ -378,7 +480,7 @@ async function executeOpenAICompatibleCall({
     ...extraHeaders
   };
 
-  const response = await fetch(endpoint, {
+  const response = await fetchWithTimeout(endpoint, {
     method: 'POST',
     headers: headers,
     body: JSON.stringify(bodyPayload)
@@ -410,8 +512,8 @@ async function executeAnthropicCall({ model, apiKey, prompt, systemInstruction, 
   const endpoint = 'https://api.anthropic.com/v1/messages';
 
   const bodyPayload = {
-    model: model || 'claude-3-5-haiku-20241022',
-    max_tokens: maxTokens || 1200,
+    model: model || 'claude-haiku-4-5',
+    max_tokens: maxTokens || 2048,
     temperature: typeof temperature === 'number' ? temperature : 0.1,
     messages: [{ role: 'user', content: prompt }]
   };
@@ -420,7 +522,7 @@ async function executeAnthropicCall({ model, apiKey, prompt, systemInstruction, 
     bodyPayload.system = systemInstruction;
   }
 
-  const response = await fetch(endpoint, {
+  const response = await fetchWithTimeout(endpoint, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
@@ -467,13 +569,13 @@ async function executeCohereCall({ model, apiKey, prompt, systemInstruction, tem
   messages.push({ role: 'user', content: prompt });
 
   const bodyPayload = {
-    model: model || 'command-r-08-2024',
+    model: model || 'command-a-03-2025',
     messages: messages,
     temperature: typeof temperature === 'number' ? temperature : 0.1,
-    max_tokens: maxTokens || 1200
+    max_tokens: maxTokens || 2048
   };
 
-  const response = await fetch(endpoint, {
+  const response = await fetchWithTimeout(endpoint, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
@@ -507,18 +609,6 @@ async function executeCohereCall({ model, apiKey, prompt, systemInstruction, tem
 
 /**
  * Função Unificada para invocar qualquer um dos 8 Provedores de IA com Retry e Backoff.
- * 
- * @param {Object} options
- * @param {string} options.provider - ID do provedor ('gemini', 'openai', 'anthropic', 'groq', 'openrouter', 'mistral', 'cohere', 'cerebras')
- * @param {string} options.model - Modelo selecionado
- * @param {string} options.apiKey - Chave de API correspondente
- * @param {string} options.prompt - Prompt do usuário com o conteúdo do BO
- * @param {string} [options.systemInstruction] - Instrução de sistema para estruturação
- * @param {boolean} [options.enableWebSearch] - Ativa busca web / grounding
- * @param {number} [options.temperature] - Temperatura de amostragem
- * @param {number} [options.maxTokens] - Limite de tokens de saída
- * @param {function} [options.onRetry] - Callback informativo para retries: (attempt, maxAttempts, delay, err) => void
- * @returns {Promise<{ ok: boolean, text: string, rawText: string, provider: string, model: string, usage?: object, groundingMetadata?: object }>}
  */
 async function callAIProvider(options) {
   const {
@@ -529,7 +619,7 @@ async function callAIProvider(options) {
     systemInstruction = '',
     enableWebSearch = false,
     temperature = 0.1,
-    maxTokens = 1200,
+    maxTokens = 4096,
     onRetry = null
   } = options;
 
@@ -542,7 +632,7 @@ async function callAIProvider(options) {
     throw err;
   }
 
-  const selectedModel = model || providerConfig.defaultModel;
+  const selectedModel = normalizeDeprecatedModel(provider, model || providerConfig.defaultModel);
   const maxAttempts = 3;
   let lastError = null;
 
@@ -557,7 +647,7 @@ async function callAIProvider(options) {
             apiKey,
             prompt,
             systemInstruction,
-            enableWebSearch,
+            enableWebSearch: enableWebSearch && !!providerConfig.supportsGrounding,
             temperature,
             maxTokens
           });
@@ -610,7 +700,7 @@ async function callAIProvider(options) {
             systemInstruction,
             extraHeaders: {
               'HTTP-Referer': 'https://sisp.ciasc.sc.gov.br',
-              'X-Title': 'EPROC Despacho IA'
+              'X-Title': 'SISP Despacho IA'
             },
             temperature,
             maxTokens
@@ -691,12 +781,10 @@ async function callAIProvider(options) {
         continue;
       }
 
-      // Se não for passível de retry ou esgotou as tentativas, interrompe
       break;
     }
   }
 
-  // Se chegou aqui, ocorreu erro após as tentativas
   const friendlyMsg = formatAIErrorMessage(provider, lastError?.status, lastError?.message);
   const errorObj = new Error(friendlyMsg);
   errorObj.originalError = lastError;
@@ -713,4 +801,18 @@ if (typeof window !== 'undefined') {
   window.callAIProvider = callAIProvider;
   window.cleanAIResponseText = cleanAIResponseText;
   window.formatAIErrorMessage = formatAIErrorMessage;
+  window.normalizeDeprecatedModel = normalizeDeprecatedModel;
+}
+
+if (typeof module !== 'undefined' && module.exports) {
+  module.exports = {
+    AI_PROVIDERS_CONFIG,
+    DEPRECATED_MODEL_MAP,
+    getProviderConfig,
+    getAllProviders,
+    callAIProvider,
+    cleanAIResponseText,
+    formatAIErrorMessage,
+    normalizeDeprecatedModel
+  };
 }

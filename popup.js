@@ -722,7 +722,10 @@ async function gerarResumoRelatoIA(documentoMarkdownOuTexto, fatos) {
     return { ok: false, skipped: true, message: 'Nenhum texto estruturado encontrado na página do BO para análise IA.' };
   }
 
-  const currentModel = providerModels[activeProvider] || providerConfig.defaultModel;
+  const rawModel = providerModels[activeProvider] || providerConfig.defaultModel;
+  const currentModel = (typeof normalizeDeprecatedModel === 'function')
+    ? normalizeDeprecatedModel(activeProvider, rawModel)
+    : rawModel;
 
   addLog(`Enviando relato do BO (${textoDoc.length} chars) para ${providerConfig.name} (${currentModel})...`, 'info');
   console.log(`[Despacho IA] Enviando para ${providerConfig.name} [${currentModel}] (${textoDoc.length} chars)`);
@@ -745,7 +748,7 @@ DIRETRIZES OBRIGATÓRIAS DE SÍNTESE POLICIAL:
 
   const prompt = `### BOLETIM DE OCORRÊNCIA ESTRUTURADO (MARKDOWN):
 ---
-${textoDoc.slice(0, 18000)}
+${textoDoc.slice(0, 24000)}
 ---`;
 
   try {
@@ -755,9 +758,9 @@ ${textoDoc.slice(0, 18000)}
       apiKey: currentKey,
       prompt: prompt,
       systemInstruction: systemInstruction,
-      enableWebSearch: enableWebSearch,
+      enableWebSearch: enableWebSearch && !!providerConfig.supportsGrounding,
       temperature: 0.1,
-      maxTokens: 1600,
+      maxTokens: 4096,
       onRetry: (attempt, maxAttempts, delay, err) => {
         addLog(`API ${providerConfig.name} instável (${err.message}). Tentativa ${attempt}/${maxAttempts}...`, 'warning');
       }
@@ -859,6 +862,22 @@ async function initApp() {
       providerModels.gemini = data.geminiModel;
     }
 
+    // Normaliza modelos obsoletos/descontinuados salvos no storage
+    if (typeof normalizeDeprecatedModel === 'function') {
+      let migratedModels = false;
+      Object.keys(providerModels).forEach(pid => {
+        const orig = providerModels[pid];
+        const normalized = normalizeDeprecatedModel(pid, orig);
+        if (normalized !== orig) {
+          providerModels[pid] = normalized;
+          migratedModels = true;
+        }
+      });
+      if (migratedModels) {
+        chrome.storage.local.set({ providerModels });
+      }
+    }
+
     try {
       loadAiConfigUI();
       renderRules();
@@ -921,11 +940,33 @@ async function checkTab() {
   setStatus('SISP detectado ✓', 'success');
 }
 
-// Find the SISP tab regardless of window
+// Find the SISP tab regardless of window (prioritizes sisp.ciasc.sc.gov.br)
 async function findTargetTab() {
-  // 1. Tenta encontrar abas com URLs conhecidas do SISP/CIASC/SSP
+  // 1. Prioridade máxima: aba do SISP (sisp.ciasc.sc.gov.br)
   try {
-    const tabs = await chrome.tabs.query({ url: ['*://*.ciasc.sc.gov.br/*', '*://*.ssp.sc.gov.br/*'] });
+    const sispTabs = await chrome.tabs.query({ url: ['*://sisp.ciasc.sc.gov.br/*'] });
+    if (sispTabs && sispTabs.length > 0) {
+      const active = sispTabs.find(t => t.active);
+      return active || sispTabs[0];
+    }
+  } catch (e) {
+    console.warn('[Popup] Erro na busca de abas sisp.ciasc.sc.gov.br:', e);
+  }
+
+  // 2. Segunda prioridade: backend.ssp.sc.gov.br
+  try {
+    const backendTabs = await chrome.tabs.query({ url: ['*://backend.ssp.sc.gov.br/*'] });
+    if (backendTabs && backendTabs.length > 0) {
+      const active = backendTabs.find(t => t.active);
+      return active || backendTabs[0];
+    }
+  } catch (e) {
+    console.warn('[Popup] Erro na busca de abas backend.ssp.sc.gov.br:', e);
+  }
+
+  // 3. Terceira prioridade: demais domínios *.ciasc.sc.gov.br, *.ssp.sc.gov.br, *.sc.gov.br
+  try {
+    const tabs = await chrome.tabs.query({ url: ['*://*.ciasc.sc.gov.br/*', '*://*.ssp.sc.gov.br/*', '*://*.sc.gov.br/*'] });
     if (tabs && tabs.length > 0) {
       const active = tabs.find(t => t.active);
       return active || tabs[0];
@@ -934,19 +975,19 @@ async function findTargetTab() {
     console.warn('[Popup] Erro na busca de abas do SISP:', e);
   }
 
-  // 2. Busca ampla em todas as abas por URLs que contenham ciasc/ssp
+  // 4. Busca ampla em todas as abas por URLs que contenham ciasc/ssp/sc.gov.br
   try {
     const allTabs = await chrome.tabs.query({});
     if (allTabs && allTabs.length > 0) {
       const currentWin = await chrome.windows.getCurrent();
-      const sispTab = allTabs.find(t => t.url && (t.url.includes('ciasc.sc.gov.br') || t.url.includes('ssp.sc.gov.br')));
+      const sispTab = allTabs.find(t => t.url && (t.url.includes('sisp.ciasc.sc.gov.br') || t.url.includes('ciasc.sc.gov.br') || t.url.includes('ssp.sc.gov.br')));
       if (sispTab) return sispTab;
 
-      // 3. Fallback: Qualquer aba ativa em outra janela que não seja popup/extensão
+      // Fallback: Qualquer aba ativa em outra janela que não seja popup/extensão
       const nonPopupActive = allTabs.find(t => t.active && t.windowId !== currentWin.id && t.url && !t.url.startsWith('chrome-extension://'));
       if (nonPopupActive) return nonPopupActive;
 
-      // 4. Fallback: Qualquer aba comum
+      // Fallback: Qualquer aba comum
       const anyNonExt = allTabs.find(t => t.url && !t.url.startsWith('chrome-extension://') && !t.url.startsWith('chrome://'));
       if (anyNonExt) return anyNonExt;
     }
@@ -957,6 +998,96 @@ async function findTargetTab() {
   return null;
 }
 
+// Injeta scripts frame por frame para que um iframe bloqueado nunca impeça os iframes LIST/FORM
+async function injectScriptsInTabFrames(tabId) {
+  const files = ['src/markitdown_engine.js', 'src/markitdown_cleaner.js', 'content.js'];
+  let frames = null;
+  try {
+    frames = await new Promise(resolve => {
+      chrome.webNavigation.getAllFrames({ tabId }, result => {
+        if (chrome.runtime.lastError) {
+          resolve(null);
+          return;
+        }
+        resolve(result || []);
+      });
+    });
+  } catch (e) {
+    frames = null;
+  }
+
+  if (frames && frames.length > 0) {
+    const eligible = frames.filter(f => {
+      const u = f.url || '';
+      return !u.startsWith('chrome://') && !u.startsWith('chrome-extension://');
+    });
+    await Promise.allSettled(eligible.map(async frame => {
+      try {
+        await chrome.scripting.executeScript({
+          target: { tabId, frameIds: [frame.frameId] },
+          files
+        });
+      } catch (e) {
+        console.warn(`[Popup] Falha ao injetar no frame ${frame.frameId} (${frame.url || 'sem url'}):`, e.message);
+      }
+    }));
+    return;
+  }
+
+  try {
+    await chrome.scripting.executeScript({
+      target: { tabId, allFrames: true },
+      files
+    });
+  } catch (e) {
+    console.warn('[Popup] Falha ao injetar script (allFrames fallback):', e.message);
+  }
+}
+
+// Executa uma função em cada frame individualmente para que um iframe bloqueado não impeça os demais
+async function executeInAllFrames(tabId, func) {
+  let frames = null;
+  try {
+    frames = await new Promise(resolve => {
+      chrome.webNavigation.getAllFrames({ tabId }, result => {
+        if (chrome.runtime.lastError) {
+          resolve(null);
+          return;
+        }
+        resolve(result || []);
+      });
+    });
+  } catch (e) {
+    frames = null;
+  }
+
+  if (frames && frames.length > 0) {
+    const eligible = frames.filter(f => {
+      const u = f.url || '';
+      return !u.startsWith('chrome://') && !u.startsWith('chrome-extension://');
+    });
+    const settled = await Promise.allSettled(eligible.map(async frame => {
+      const res = await chrome.scripting.executeScript({
+        target: { tabId, frameIds: [frame.frameId] },
+        func
+      });
+      return res && res[0] ? res[0] : { frameId: frame.frameId, result: null };
+    }));
+    return settled
+      .filter(item => item.status === 'fulfilled' && item.value)
+      .map(item => item.value);
+  }
+
+  try {
+    return await chrome.scripting.executeScript({
+      target: { tabId, allFrames: true },
+      func
+    });
+  } catch (e) {
+    console.warn('[Popup] Falha ao executar script (allFrames fallback):', e.message);
+    return [];
+  }
+}
 
 async function sendToTab(type, extra) {
   const tab = await findTargetTab();
@@ -965,16 +1096,8 @@ async function sendToTab(type, extra) {
     return null;
   }
 
-  // SEMPRE injeta os content scripts para garantir que estejam presentes (mesmo após recarregar a página)
-  try {
-    await chrome.scripting.executeScript({
-      target: { tabId: tab.id, allFrames: true },
-      files: ['src/markitdown_engine.js', 'src/markitdown_cleaner.js', 'content.js']
-    });
-  } catch (e) {
-    // Silencioso se falhar (pode ser problema de permissão em frames cross-origin, o que é esperado no SISP)
-    console.warn('[Popup] Falha ao injetar script (pode já estar presente):', e.message);
-  }
+  // SEMPRE injeta os content scripts frame a frame para garantir que estejam presentes
+  await injectScriptsInTabFrames(tab.id);
   await sleep(100);
 
   const cmd = Object.assign({ type }, extra);
@@ -997,6 +1120,13 @@ async function sendToTab(type, extra) {
     }, response => {
       if (chrome.runtime.lastError) {
         console.warn('[Popup] Erro ao enviar para background:', chrome.runtime.lastError.message);
+      } else if (response && typeof response.sentTo === 'number') {
+        if (type === 'DEBUG_DOM') {
+          const urls = (response.frameUrls || []).map(u => (u || '(sem url)').slice(0, 80)).join(' | ');
+          addLog(`Aba: ${(tab.url || '').slice(0, 80)} — ${response.sentTo} frame(s): ${urls}`, 'info');
+        } else if (type === 'STEP1_CLICK_BO' && response.sentTo <= 1) {
+          addLog(`Apenas ${response.sentTo} frame detectado na aba (${(tab.url || '').slice(0, 70)}). Verifique se a lista de Despachos está aberta.`, 'warning');
+        }
       }
       resolve(response);
     });
@@ -1206,7 +1336,7 @@ if (providerModelSelectEl) {
     if (activeProvider === 'gemini') {
       chrome.storage.local.set({ geminiModel: e.target.value });
     }
-    updateActiveAiBadge();
+    loadAiConfigUI();
   });
 }
 
@@ -1356,10 +1486,10 @@ async function triggerStep3() {
         const tab = await findTargetTab();
         
         if (tab) {
-          const injectionResults = await chrome.scripting.executeScript({
-            target: { tabId: tab.id, allFrames: true },
-            func: () => document.body ? (document.body.innerText || document.body.textContent || '') : ''
-          });
+          const injectionResults = await executeInAllFrames(
+            tab.id,
+            () => document.body ? (document.body.innerText || document.body.textContent || '') : ''
+          );
           if (injectionResults && injectionResults.length > 0) {
             for (const frame of injectionResults) {
               const frameText = (frame.result || '');
@@ -1410,15 +1540,8 @@ async function triggerStep3_1() {
     return;
   }
 
-  // 1. Garante injeção dos scripts MarkItDown e content na aba
-  try {
-    await chrome.scripting.executeScript({
-      target: { tabId: tab.id, allFrames: true },
-      files: ['src/markitdown_engine.js', 'src/markitdown_cleaner.js', 'content.js']
-    });
-  } catch(e) {
-    console.warn('[Despacho IA] Injeção de scripts no 3.1:', e.message);
-  }
+  // 1. Garante injeção dos scripts MarkItDown e content frame a frame na aba
+  await injectScriptsInTabFrames(tab.id);
 
   // Função para pontuar e priorizar o conteúdo do BO real descartando listas gerais
   function scoreFrameContent(f) {
@@ -1469,10 +1592,7 @@ async function triggerStep3_1() {
   };
 
   try {
-    const injectionResults = await chrome.scripting.executeScript({
-      target: { tabId: tab.id, allFrames: true },
-      func: scriptExtratorBO
-    });
+    const injectionResults = await executeInAllFrames(tab.id, scriptExtratorBO);
 
     if (injectionResults && injectionResults.length > 0) {
       frames = injectionResults
@@ -1504,10 +1624,7 @@ async function triggerStep3_1() {
       await sendToTab('STEP2_OPEN_BO');
       await sleep(700);
 
-      const injectionResults2 = await chrome.scripting.executeScript({
-        target: { tabId: tab.id, allFrames: true },
-        func: scriptExtratorBO
-      });
+      const injectionResults2 = await executeInAllFrames(tab.id, scriptExtratorBO);
       if (injectionResults2 && injectionResults2.length > 0) {
         frames = injectionResults2
           .map(frame => frame.result)
@@ -1553,10 +1670,15 @@ async function triggerStep3_1() {
     }
   }
 
-  // Injeta o relato individual capturado se ele for mais detalhado
-  if (relatoCapturadoDOM && (!rawFullText.includes(relatoCapturadoDOM))) {
-    rawFullText = `RELATO INDIVIDUAL DOS FATOS:\n${relatoCapturadoDOM}\n\nOUTRAS INFORMAÇÕES:\n${rawFullText}`;
-    markdownConverted = `\n\n## 4. RELATO INDIVIDUAL DOS FATOS (NARRATIVA PRINCIPAL)\n\n> **RELATO INDIVIDUAL INTEGRAL:**\n> ${relatoCapturadoDOM.replace(/\n+/g, '\n> ')}\n\n${markdownConverted}`;
+  // Garante que o Relato Individual apareça SEMPRE no topo do documento (evita corte em BOs longos)
+  if (relatoCapturadoDOM) {
+    const previewRelato = relatoCapturadoDOM.slice(0, 120);
+    if (!rawFullText.slice(0, 1500).includes(previewRelato)) {
+      rawFullText = `RELATO INDIVIDUAL DOS FATOS:\n${relatoCapturadoDOM}\n\nDEMAIS DADOS DO REGISTRO:\n${rawFullText}`;
+    }
+    if (!markdownConverted.slice(0, 1500).includes(previewRelato)) {
+      markdownConverted = `## 4. RELATO INDIVIDUAL DOS FATOS (NARRATIVA PRINCIPAL)\n\n> **RELATO INDIVIDUAL INTEGRAL:**\n> ${relatoCapturadoDOM.replace(/\n+/g, '\n> ')}\n\n${markdownConverted}`;
+    }
   }
 
   // Mescla o relato individual do storage se complementar

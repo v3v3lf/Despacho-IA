@@ -83,7 +83,7 @@ function isFormFrame() {
 
 function isListFrame() {
   // Relaxed table detection
-  var hasTable = document.querySelector('table, tbody, .table');
+  var hasTable = document.querySelector('table, tbody, .table, mat-table, [role="table"]');
   if (!hasTable) return false;
 
   var text = '';
@@ -308,12 +308,19 @@ function hasDecidirPosteriormenteNoBO(texto) {
 // DEBUG
 // ============================
 function debugDOM() {
+  var iframes = Array.from(document.querySelectorAll('iframe'));
+  var iframeSrcs = iframes
+    .slice(0, 3)
+    .map(function (f) { return (f.getAttribute('src') || f.src || '(sem src)').substring(0, 80); })
+    .join(', ');
   var info = 'DOM[' + frameType() + ']: ' +
     'tables=' + document.querySelectorAll('table').length +
     ' tbody-rows=' + document.querySelectorAll('tbody tr').length +
     ' buttons=' + document.querySelectorAll('button').length +
     ' contenteditable=' + document.querySelectorAll('[contenteditable]').length +
-    ' textarea=' + document.querySelectorAll('textarea').length;
+    ' textarea=' + document.querySelectorAll('textarea').length +
+    ' iframes=' + iframes.length +
+    (iframeSrcs ? ' [' + iframeSrcs + ']' : '');
   console.log('[BO DEBUG]', info);
   console.log('[BO DEBUG HTML]', document.body.innerHTML.substring(0, 600));
   notify('LOG', { msg: info, level: 'info' });

@@ -113,7 +113,7 @@
         { regex: /(?:^|\n)#*\s*(envolvidos(?:\s+no\s+fato)?|partes(?:\s+envolvidas)?|v[íi]tima[s]?|autor(?:es)?)/i, title: '\n## 2. PARTES ENVOLVIDAS\n' },
         { regex: /(?:^|\n)#*\s*(objetos|ve[íi]culos|bens(?:\s+apreendidos)?|transa[çc][õo]es|valores)/i, title: '\n## 3. OBJETOS, VALORES E TRANSAÇÕES\n' },
         { regex: /(?:^|\n)#*\s*(outras\s+informa[çc][õo]es|outras\s+informacoes)/i, title: '\n## 4.1. OUTRAS INFORMAÇÕES DO REGISTRO\n' },
-        { regex: /(?:^|\n)#*\s*(hist[óo]rico(?:\s+dos\s+fatos)?|relato(?:\s+dos\s+fatos)?|narrativa)/i, title: '\n## 4. HISTÓRICO / RELATO DOS FATOS\n' },
+        { regex: /(?:^|\n)#*\s*(?!4\.\s*relato\s+individual)(?:hist[óo]rico(?:\s+dos\s+fatos)?|relato(?:\s+dos\s+fatos)?|narrativa)\b/i, title: '\n## 4. HISTÓRICO / RELATO DOS FATOS\n' },
         { regex: /(?:^|\n)#*\s*(despachos|andamentos|encaminhamentos|hist[óo]rico\s+do\s+bo)/i, title: '\n## 5. HISTÓRICO DE DESPACHOS E ANDAMENTOS\n' }
       ];
 
