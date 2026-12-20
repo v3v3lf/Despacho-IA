@@ -6,11 +6,11 @@
 // ---- DESPACHOS (espelhados do content.js para preview) ----
 const DESPACHOS = {
   fato_atipico: `O Boletim de Ocorrência narra FATO ATÍPICO. Segundo entendimento do próprio STF, a instauração regular de procedimento investigativo depende necessariamente de "base empírica para tanto idônea e indicação plausível do fato delituoso a ser apurado", o que inexiste no caso em questão.(STF – Primeira Turma – Inq 3847 AgR/GO - Rel. Min. Dias Toffoli – j. em 07.04.2015 – Dje 108 de 05.06.2015 / STF – Primeira Turma – Pet 7354 AgR/DF - Rel. Min. Dias Toffoli – j. em 06.03.2018 – Dje 102 de 24.05.2018) Com efeito, a vedação legal ao poder investigativo em situações dessa natureza decorre, ainda, de eventuais ilações no campo penal por abuso de autoridade (arts. 27 e 30 da Lei n. 13.869/2019).`,
-  vitima_nao_representar: `Conforme consta no Boletim de Ocorrência, a vítima não deseja não exercer o direito de representação ou queixa contra o autor.   Segundo entendimento do próprio STF, a instauração regular de procedimento investigativo depende necessariamente de "base empírica para tanto idônea e indicação plausível do fato delituoso a ser apurado", o que inexiste no caso em questão.(STF – Primeira Turma – Inq 3847 AgR/GO - Rel. Min. Dias Toffoli – j. em 07.04.2015 – Dje 108 de 05.06.2015 / STF – Primeira Turma – Pet 7354 AgR/DF - Rel. Min. Dias Toffoli – j. em 06.03.2018 – Dje 102 de 24.05.2018) Com efeito, a vedação legal ao poder investigativo em situações dessa natureza decorre, ainda, de eventuais ilações no campo penal por abuso de autoridade (arts. 27 e 30 da Lei n. 13.869/2019).`,
+  vitima_nao_representar: `Conforme consta no Boletim de Ocorrência, a vítima não deseja exercer o direito de representação ou queixa contra o autor. Segundo entendimento do próprio STF, a instauração regular de procedimento investigativo depende necessariamente de "base empírica para tanto idônea e indicação plausível do fato delituoso a ser apurado", o que inexiste no caso em questão.(STF – Primeira Turma – Inq 3847 AgR/GO - Rel. Min. Dias Toffoli – j. em 07.04.2015 – Dje 108 de 05.06.2015 / STF – Primeira Turma – Pet 7354 AgR/DF - Rel. Min. Dias Toffoli – j. em 06.03.2018 – Dje 102 de 24.05.2018) Com efeito, a vedação legal ao poder investigativo em situações dessa natureza decorre, ainda, de eventuais ilações no campo penal por abuso de autoridade (arts. 27 e 30 da Lei n. 13.869/2019).`,
   pericia: `Requisite-se para Polícia Científica exame pericial no objeto ou local dos fatos mencionado no BO, e solicite-se o envio do laudo pericial a esta Delegacia, depois retorne para este signatário para nova apreciação.`,
   dp_om_atribuicao: `Exmo. (a) Senhor (a) Delegado (a),\nCumprimentando-o (a) cordialmente, encaminho o Boletim de Ocorrência a Vossa Excelência para ciência e providências que achar cabíveis.\nNa oportunidade, renovo protestos de elevada estima e distinta consideração.\nRespeitosamente,`,
-  decidir_posteriormente: `VISTOS (Decidir posteriormente). \nAGUARDE-SE A MANIFESTAÇÃO DA VÍTIMA no prazo decadencial, conforme a cientificação constante no Boletim de Ocorrência, em que a vítima Deseja Decidir posteriormente sobre o direito de representação ou queixa, estando ciente de que o prazo para oferecer a representação ou a queixa é de 06 (seis) meses, contados da data do fato ou da data em que vier a saber quem é o autor do fato. Pois, nos termos do artigo 5o do CPP: "§ 4o O inquérito, nos crimes em que a ação pública depender de representação, não poderá sem ela ser iniciado.; e, \n§ 5o Nos crimes de ação privada, a autoridade policial somente poderá proceder a inquérito a requerimento de quem tenha qualidade para intentá-la."`,
-  investigacao: `Efetuar a VERIFICAÇÃO PRELIMINAR DAS INFORMAÇÕES do presente Boletim de Ocorrência para a identificação do autor(es), de acordo com as informações trazidas, dos termos do artigo 5º, parágrafo 3º do CPP. Caso as diligências investigatórias realizadas não seja possível identificar o(s) autor(es), aguarde-se outro elemento de informação caracterizador da autoria do delito, não necessitando realizar nova tramitação, pois em face da carência de substrato fático criminal razoável à indicação de da autoria delitiva. Por oportuno, não custa lembrar que, segundo entendimento do próprio STF, a instauração regular de procedimento investigativo depende necessariamente de "base empírica para tanto idônea e indicação plausível do fato delituoso a ser apurado" (STF – Primeira Turma – Inq 3847 AgR/GO - Rel. Min. Dias Toffoli – j. em 07.04.2015 – Dje 108 de 05.06.2015 / STF – Primeira Turma – Pet 7354 AgR/DF - Rel. Min. Dias Toffoli – j. em 06.03.2018 – Dje 102 de 24.05.2018), o que inexiste no caso em questão.`,
+  decidir_posteriormente: `VISTOS (Decidir posteriormente).\nAGUARDE-SE A MANIFESTAÇÃO DA VÍTIMA no prazo decadencial, conforme a cientificação constante no Boletim de Ocorrência, em que a vítima deseja decidir posteriormente sobre o direito de representação ou queixa, estando ciente de que o prazo para oferecer a representação ou a queixa é de 06 (seis) meses, contados da data do fato ou da data em que vier a saber quem é o autor do fato. Pois, nos termos do artigo 5º do CPP: "§ 4º O inquérito, nos crimes em que a ação pública depender de representação, não poderá sem ela ser iniciado; e,\n§ 5º Nos crimes de ação privada, a autoridade policial somente poderá proceder a inquérito a requerimento de quem tenha qualidade para intentá-la."`,
+  investigacao: `Efetuar a VERIFICAÇÃO PRELIMINAR DAS INFORMAÇÕES do presente Boletim de Ocorrência para a identificação do(s) autor(es), de acordo com as informações trazidas, nos termos do artigo 5º, parágrafo 3º do CPP. Caso pelas diligências investigatórias realizadas não seja possível identificar o(s) autor(es), aguarde-se outro elemento de informação caracterizador da autoria do delito, não necessitando realizar nova tramitação, em face da carência de substrato fático criminal razoável à indicação da autoria delitiva. Por oportuno, não custa lembrar que, segundo entendimento do próprio STF, a instauração regular de procedimento investigativo depende necessariamente de "base empírica para tanto idônea e indicação plausível do fato delituoso a ser apurado" (STF – Primeira Turma – Inq 3847 AgR/GO - Rel. Min. Dias Toffoli – j. em 07.04.2015 – Dje 108 de 05.06.2015 / STF – Primeira Turma – Pet 7354 AgR/DF - Rel. Min. Dias Toffoli – j. em 06.03.2018 – Dje 102 de 24.05.2018), o que inexiste no caso em questão.`,
   estelionato: `Intime-se a vítima para prestar declarações preliminares, e obrigatoriamente apresentar: a) comprovantes das transações financeiras (PIX, boletos, extratos com dados do recebedor); b) prints de conversas, telefones, perfis ou anúncios do fraudador; e c) dados de contratos ou entrega de mercadorias (se houver). Com o não comparecimento da vítima, certifique-se no SISP e sem tramitação.`,
   estelionato_insignificancia: `Vistos,
 Trata-se de notícia-crime registrada mediante Boletim de Ocorrência que noticia, em tese, a suposta prática do delito de estelionato (art. 171 do Código Penal).
@@ -40,47 +40,48 @@ Ante o exposto, com fundamento na Nota Técnica nº 007/2026/CAAPJ/ASJUR/DGPC e 
 3. Proceda-se ao registro e baixa do presente Boletim de Ocorrência no sistema policial (SISP), com as devidas anotações no campo de deliberação da Autoridade Policial;
 4. Caso discorde do indeferimento da persecução criminal, poderá interpor recurso administrativo ao Chefe de Polícia, a teor do art. 5º, § 2º, do Código de Processo Penal, ou demandar a reparação civil cabível perante o Juízo Cível competente.`,
   queixa: `Conforme o princípio da Celeridade e informalidade do JEC: Fazer contato com a vítima via aplicativo para alertar a vítima que terá que contratar um advogado para propor no juizado especial a queixa-crime em seis meses. Posteriormente, anexar no SISP, sem tramitação, a captura de tela para a vítima, ou certidão.`,
-  jec_incondicionada: `Conforme o princípio da Celeridade e informalidade do JEC: Fazer contato com o AUTOR e informar que: Tem o direito de permanecer calado e se quer exercer esse direito; Pode fazer a gravação em vídeo ou audio de seu depoimento e enviar via Whatsapp, ou Pode disponibilizar link para o AUTOR prestar declaração, ou Pode fazer o comparecimento pessoal na Delegacia, Posteriormente anexar no SISP o depoimento, o vídeo ou o áudio (com sua transcrição) e/ou demais informações e tramitar ao cartório de TC.`,
+  jec_incondicionada: `Conforme o princípio da Celeridade e informalidade do JEC: Fazer contato com o AUTOR e informar que: Tem o direito de permanecer calado e se quer exercer esse direito; Pode fazer a gravação em vídeo ou áudio de seu depoimento e enviar via Whatsapp, ou Pode disponibilizar link para o AUTOR prestar declaração, ou Pode fazer o comparecimento pessoal na Delegacia, Posteriormente anexar no SISP o depoimento, o vídeo ou o áudio (com sua transcrição) e/ou demais informações e tramitar ao cartório de TC.`,
   jec_condicionada: `Conforme o princípio da Celeridade e informalidade do JEC:
 1) Intimar a vítima para comparecer na delegacia para prestar termo de declaração preliminar e alertar a vítima que ela deverá comparecer no juizado especial todas as vezes que for intimada, caso não queira representar, anexar no SISP esta informação e marcar como resolvido sem necessidade de tramitação.
 2) Caso a vítima não renuncie o direito de representação:
 2.1) Fazer contato com o AUTOR e informar que:
 a) Tem o direito de permanecer calado e se quer exercer esse direito;
-b) Pode fazer a gravação em vídeo ou audio de seu depoimento e enviar via Whatsapp, ou
+b) Pode fazer a gravação em vídeo ou áudio de seu depoimento e enviar via Whatsapp, ou
 c) Pode disponibilizar link para o AUTOR prestar declaração, ou
 d) Pode fazer o comparecimento pessoal na Delegacia,
-3) Posteriormente anexar no SISP o depoimento, o vídeo ou o audio (com sua transcrição) e/ou demais informações e tramitar ao cartório de TC.`,
+3) Posteriormente anexar no SISP o depoimento, o vídeo ou o áudio (com sua transcrição) e/ou demais informações e tramitar ao cartório de TC.`,
   oitivas_preliminares: `Intime-se a vítima para prestar termo de declaração preliminar e juntar documentos (laudos) comprobatórios e maiores informações sobre os fatos, depois retorne para ulterior deliberação.`,
-  desacordo_comercial: `O STJ tem diversas decisões que tratam do tema. Entre os principais entendimentos, destaca-se: Ausência de dolo caracterizando desacordo comercial: "A mera inadimplência contratual não configura o delito de estelionato, pois exige-se a demonstração do dolo antecedente, ou seja, a intenção de enganar a vítima no momento da celebração do contrato." (HC 455.252/SP, Rel. Min. Nefi Cordeiro, 6ª Turma, julgado em 10/04/2018) Simulação ou fraude no contrato pode configurar estelionato: "Quando demonstrou que o agente celebrou contrato com o objetivo de, desde o início, não cumprir as obrigações pactuadas, valendo-se de planos para induzir a vítima em erro, caracterizando-se o delito de estelionato." (AgRg no AREsp 168.091/RS, Rel. Min. Maria Thereza de Assis Moura, 6ª Turma, julgada em 19/03/2019) Requisitos para caracterização do estelionato: "É indispensável a demonstração de que o agente empregou fraude ou ardil, com dolo antecedente, para obter vantagem ilícita em prejuízo da vítima. A ausência desses elementos remete ao conflito à seara cível." (AgRg no REsp 1.829.943/SP, Rel. Min. Reynaldo Soares da Fonseca, 5ª Turma, julgado em 09/03/2019).\n\nNo caso em tela, não ficou caracterizado o dolo antecedente do suposto autor, afastando o delito de estelionato. Trata-se, portanto, de conflito a ser dirimido no âmbito cível e fatos desta natureza devem ser registrados como "atípicos".\n\nAssim, a pretensão da vítima reputa-se não plausível, conforme exposto acima, e caso a não concorde com o indeferimento de instauração de inquérito policial é possível recurso para o chefe de Polícia, conforme o disposto no art. 5º, § 2º, do CPP (Do despacho que indeferir o requerimento de abertura de inquérito caberá recurso para o chefe de Polícia).`,
+  desacordo_comercial: `O STJ tem diversas decisões que tratam do tema. Entre os principais entendimentos, destaca-se: Ausência de dolo caracterizando desacordo comercial: "A mera inadimplência contratual não configura o delito de estelionato, pois exige-se a demonstração do dolo antecedente, ou seja, a intenção de enganar a vítima no momento da celebração do contrato." (HC 455.252/SP, Rel. Min. Nefi Cordeiro, 6ª Turma, julgado em 10/04/2018) Simulação ou fraude no contrato pode configurar estelionato: "Quando demonstrou que o agente celebrou contrato com o objetivo de, desde o início, não cumprir as obrigações pactuadas, valendo-se de planos para induzir a vítima em erro, caracterizando-se o delito de estelionato." (AgRg no AREsp 168.091/RS, Rel. Min. Maria Thereza de Assis Moura, 6ª Turma, julgada em 19/03/2019) Requisitos para caracterização do estelionato: "É indispensável a demonstração de que o agente empregou fraude ou ardil, com dolo antecedente, para obter vantagem ilícita em prejuízo da vítima. A ausência desses elementos remete ao conflito à seara cível." (AgRg no REsp 1.829.943/SP, Rel. Min. Reynaldo Soares da Fonseca, 5ª Turma, julgado em 09/03/2019).\n\nNo caso em tela, não ficou caracterizado o dolo antecedente do suposto autor, afastando o delito de estelionato. Trata-se, portanto, de conflito a ser dirimido no âmbito cível e fatos desta natureza devem ser registrados como "atípicos".\n\nAssim, a pretensão da vítima reputa-se não plausível, conforme exposto acima, e caso não concorde com o indeferimento de instauração de inquérito policial é possível recurso para o chefe de Polícia, conforme o disposto no art. 5º, § 2º, do CPP (Do despacho que indeferir o requerimento de abertura de inquérito caberá recurso para o chefe de Polícia).`,
   fraude: `Intimar a vítima para comparecer na delegacia para prestar termo de declaração preliminar e juntar os documentos comprobatórios, caso não compareça anexar no SISP esta informação e marcar como resolvido sem necessidade de tramitação. Deixar consignado na intimação que a vítima deverá:
 Trazer documentos que contenham o nome do banco, número da agência (cidade e bairro) e conta corrente do GOLPISTA na qual foi realizado o DEPÓSITO, ou esclarecer que não houve transferência (art. 70, §4, CPP -domicílio da vítima) e juntar o documento comprobatório;
 O documento que contenha o nome do banco, número da agência(cidade e bairro) da VÍTIMA no caso de FURTO de valores da CONTA (ag. da vítima);
 Ou documentos para demonstrar o local onde foi efetuada a compra fraudulenta do produto, bairro, cidade e estado em que o autor foi beneficiado com a COMPRA utilizando-se de CARTÃO CLONADO (local da compra no estabelecimento comercial) e juntar o documento comprobatório;
 Ou documentos que contenham o nome do banco, número da agência(cidade e bairro) e conta corrente de onde ocorreu o SAQUE de valor com uso de CARTÃO CLONADO (local onde ocorreu o saque fraudulento);
-Para a vítima informar onde foi o local em que ocorreu a ENTREGA A MERCADORIA (retirada do produto) e juntar o documento comprobatório;`,
+Para a vítima informar onde foi o local em que ocorreu a ENTREGA DA MERCADORIA (retirada do produto) e juntar o documento comprobatório;`,
   estelionato_atribuicao: `Exmo. (a) Senhor (a) Delegado (a),\nCumprimentando-o (a) cordialmente, encaminho o Boletim de Ocorrência de estelionato a Vossa Excelência para ciência e providências que achar cabíveis, nos termos do CPP, art. 70, § 4º Nos crimes previstos no art. 171 do Decreto-Lei nº 2.848, de 7 de dezembro de 1940 (Código Penal), quando praticados mediante depósito, mediante emissão de cheques sem suficiente provisão de fundos em poder do sacado ou com o pagamento frustrado ou mediante transferência de valores, a competência será definida pelo local do domicílio da vítima, e, em caso de pluralidade de vítimas, a competência firmar-se-á pela prevenção.`,
-  conflito_visitacao: `Trata-se de CONFLITO RELATIVO AO DIREITO DE VISITAÇÃO DOS FILHOS MENORES DE IDADE, QUE DEVERÁ SER DIRIMIDO EM ÂMBITO CÍVEL, desta forma, não configura delito de desobediência o descumprimento de acordo judicial de visitação dos filhos, vez que é pacífico na doutrina e jurisprudência que tal infração penal não se caracteriza quando a lei comina sanções civis e/ou administrativas para o descumprimento de uma determinação legal. Nesse sentido, inclusive, é a jurisprudência do STJ: PENAL. CRIME DE DESOBEDIÊNCIA. DETERMINAÇÃO JUDICIAL ASSEGURADA POR MULTA DIÁRIA DE NATUREZA CIVIL (ASTREINTES). ATIPICIDADE DA CONDUTA. Para a configuração do delito de desobediência, salvo se a lei ressalvar expressamente a possibilidade de cumulação da sanção de natureza civil ou administrativa com a de natureza penal, não basta apenas o não cumprimento de ordem legal, sendo indispensável que, além de legal a ordem, não haja sanção determinada em lei específica no caso de descumprimento. (Precedentes). Habeas corpus concedido, ratificando os termos da liminar anteriormente concedida. (STJ, HC nº 22721/SP, Rel. Min. Félix Fischer, 5ª Turma, 27.05.03) Trata-se, portanto, de conflito a ser dirimido no âmbito cível e fatos desta natureza devem ser registrados como "atípicos".\n\nAssim, a pretensão da vítima reputa-se não plausível, conforme exposto acima, e caso a não concorde com o indeferimento de instauração de inquérito policial é possível recurso para o chefe de Polícia, conforme o disposto no art. 5º, § 2º, do CPP (Do despacho que indeferir o requerimento de abertura de inquérito caberá recurso para o chefe de Polícia).`,
+  conflito_visitacao: `Trata-se de CONFLITO RELATIVO AO DIREITO DE VISITAÇÃO DOS FILHOS MENORES DE IDADE, QUE DEVERÁ SER DIRIMIDO EM ÂMBITO CÍVEL, desta forma, não configura delito de desobediência o descumprimento de acordo judicial de visitação dos filhos, vez que é pacífico na doutrina e jurisprudência que tal infração penal não se caracteriza quando a lei comina sanções civis e/ou administrativas para o descumprimento de uma determinação legal. Nesse sentido, inclusive, é a jurisprudência do STJ: PENAL. CRIME DE DESOBEDIÊNCIA. DETERMINAÇÃO JUDICIAL ASSEGURADA POR MULTA DIÁRIA DE NATUREZA CIVIL (ASTREINTES). ATIPICIDADE DA CONDUTA. Para a configuração do delito de desobediência, salvo se a lei ressalvar expressamente a possibilidade de cumulação da sanção de natureza civil ou administrativa com a de natureza penal, não basta apenas o não cumprimento de ordem legal, sendo indispensável que, além de legal a ordem, não haja sanção determinada em lei específica no caso de descumprimento. (Precedentes). Habeas corpus concedido, ratificando os termos da liminar anteriormente concedida. (STJ, HC nº 22721/SP, Rel. Min. Félix Fischer, 5ª Turma, 27.05.03) Trata-se, portanto, de conflito a ser dirimido no âmbito cível e fatos desta natureza devem ser registrados como "atípicos".\n\nAssim, a pretensão da vítima reputa-se não plausível, conforme exposto acima, e caso não concorde com o indeferimento de instauração de inquérito policial é possível recurso para o chefe de Polícia, conforme o disposto no art. 5º, § 2º, do CPP (Do despacho que indeferir o requerimento de abertura de inquérito caberá recurso para o chefe de Polícia).`,
   devolucao_veiculo: `1 - Verificar onde o veículo se encontra;\n2 - Fazer contato com o proprietário, caso este veículo não tenha sido entregue:\n3 - Analisar os documentos pessoais de propriedade do automóvel;\n4 - Caso esteja regular a documentação, proceder a realização do termo de entrega do veículo, inserindo no SISP;\n5 - Inserir os documentos (termo de entrega e documentos pessoais do proprietário e do veículo) no sistema para baixa no Detrannet/BIN;\n6 - Após as providências acima, encaminhar o BO de recuperação para Delegacia em que foi registrado o furto do veículo.`,
   cnh_sem_perigo: `Trata-se de fato atípico, já que não se enquadra ao art 309 (Dirigir sem Habilitação ou com Direito Cassado, gerando perigo de dano), pois não gerou perigo de dano conforme descrito no relato.`,
+  instaurar_ip: `Em razão dos elementos constantes no BO instaurar IP`,
   oitivas_preliminares_testemunha: `Intime-se a(s) testemunha(s) para prestar termo de declaração preliminar para maiores informações sobre os fatos. Juntar documentos ou laudos, se houver, depois retorne para ulterior deliberação.`,
   imagens: `Favor solicitar as imagens do local dos fatos, para esclarecimentos das circunstâncias em que ocorreu o evento.`,
   aguardar_outro_elemento: `Aguarde-se OUTRO ELEMENTO DE INFORMAÇÃO caracterizador de algum delito.
 Por ora, impossível estabelecer, quanto à vertente notícia-crime, alguma linha investigativa concreta e condizente com níveis mínimos de eficácia a serem exigidos modernamente para a válida (e racional) instauração de qualquer procedimento oficial de persecução criminal.
 Sublinhe-se, in casu, o teor da declaração da vítima é no sentido da absoluta carência de substrato fático criminal razoável à indicação de materialidade e eventual autoria delitiva.
-Por oportuno, não custa lembrar que, segundo entendimento do próprio STF, a instauração regular de procedimento investigativo depende necessariamente de "base empírica para tanto idônea e indicação plausível do fato delituoso a ser apurado" (STF – Primeira Turma – Inq 3847 AgR/GO - Rel. Min. Dias Toffoli – j. em 07.04.2015 – Dje 108 de 05.06.2015 / STF – Primeira Turma – Pet 7354 AgR/DF - Rel. Min. Dias Toffoli – j. em 06.03.2018 – Dje 102 de 24.05.2018), o que inexistente no caso em questão.
+Por oportuno, não custa lembrar que, segundo entendimento do próprio STF, a instauração regular de procedimento investigativo depende necessariamente de "base empírica para tanto idônea e indicação plausível do fato delituoso a ser apurado" (STF – Primeira Turma – Inq 3847 AgR/GO - Rel. Min. Dias Toffoli – j. em 07.04.2015 – Dje 108 de 05.06.2015 / STF – Primeira Turma – Pet 7354 AgR/DF - Rel. Min. Dias Toffoli – j. em 06.03.2018 – Dje 102 de 24.05.2018), o que inexiste no caso em questão.
 Com efeito, a vedação legal ao poder investigativo em situações dessa natureza decorre, ainda, de eventuais ilações no campo penal por abuso de autoridade (arts. 27 e 30 da Lei n. 13.869/2019). 
-Assim, a pretensão da vítima reputa-se não plausível, conforme exposto acima, e caso a não concorde com o indeferimento de instauração de inquérito policial é possível recurso para o chefe de Polícia, conforme o disposto no art. 5º, § 2º, do CPP (Do despacho que indeferir o requerimento de abertura de inquérito caberá recurso para o chefe de Polícia).`,
+Assim, a pretensão da vítima reputa-se não plausível, conforme exposto acima, e caso não concorde com o indeferimento de instauração de inquérito policial é possível recurso para o chefe de Polícia, conforme o disposto no art. 5º, § 2º, do CPP (Do despacho que indeferir o requerimento de abertura de inquérito caberá recurso para o chefe de Polícia).`,
   rel_invest_sem_autoria: `CONFORME RELATÓRIO DE INVESTIGAÇÃO, não foi possível identificar o autor do fato.
 Em que pese diligências prévias, em anexo, realizadas com o fito de angariar elementos mínimos à instauração de procedimento formal de apuração (inquérito policial) que não se apresentasse natimorto, sob o viés jurídico-penal e investigativo operacional, ausentes na espécie condições necessárias para tanto. Por ora, impossível estabelecer, quanto à vertente notícia-crime, alguma linha investigativa concreta e condizente com níveis mínimos de eficácia a serem exigidos modernamente para a válida (e racional) instauração de qualquer procedimento oficial de persecução criminal.
-Sublinhe-se, in casu, conforme o teor do relatório de investigação, todas as diligências cabíveis foram adotadas, não sendo possível identificar o autor do fato, assim, no sentido da absoluta carência de substrato fático criminal razoável à indicação da autoria delitiva. Por oportuno, não custa lembrar que, segundo entendimento do próprio STF, a instauração regular de procedimento investigativo depende necessariamente de "base empírica para tanto idônea e indicação plausível do fato delituoso a ser apurado" (STF – Primeira Turma – Inq 3847 AgR/GO - Rel. Min. Dias Toffoli – j. em 07.04.2015 – Dje 108 de 05.06.2015 / STF – Primeira Turma – Pet 7354 AgR/DF - Rel. Min. Dias Toffoli – j. em 06.03.2018 – Dje 102 de 24.05.2018), o que inexistente no caso em questão.
+Sublinhe-se, in casu, conforme o teor do relatório de investigação, todas as diligências cabíveis foram adotadas, não sendo possível identificar o autor do fato, assim, no sentido da absoluta carência de substrato fático criminal razoável à indicação da autoria delitiva. Por oportuno, não custa lembrar que, segundo entendimento do próprio STF, a instauração regular de procedimento investigativo depende necessariamente de "base empírica para tanto idônea e indicação plausível do fato delituoso a ser apurado" (STF – Primeira Turma – Inq 3847 AgR/GO - Rel. Min. Dias Toffoli – j. em 07.04.2015 – Dje 108 de 05.06.2015 / STF – Primeira Turma – Pet 7354 AgR/DF - Rel. Min. Dias Toffoli – j. em 06.03.2018 – Dje 102 de 24.05.2018), o que inexiste no caso em questão.
 Com efeito, a vedação legal ao poder investigativo em situações dessa natureza decorre, ainda, de eventuais ilações no campo penal por abuso de autoridade (arts. 27 e 30 da Lei n. 13.869/2019).
-Assim, a pretensão da vítima reputa-se não plausível, conforme exposto acima, e caso a não concorde com o indeferimento de instauração de inquérito policial é possível recurso para o chefe de Polícia, conforme o disposto no art. 5º, § 2º, do CPP (Do despacho que indeferir o requerimento de abertura de inquérito caberá recurso para o chefe de Polícia).
+Assim, a pretensão da vítima reputa-se não plausível, conforme exposto acima, e caso não concorde com o indeferimento de instauração de inquérito policial é possível recurso para o chefe de Polícia, conforme o disposto no art. 5º, § 2º, do CPP (Do despacho que indeferir o requerimento de abertura de inquérito caberá recurso para o chefe de Polícia).
 Ante todo o exposto, arquive-se, por ora, a vertente notícia-crime, de forma que, havendo novos dados informativos, retorne para providências ulteriores, ou esta autoridade policial poderá proceder a novas pesquisas, se de outras provas tiver notícia.`,
 };
 
 const TIPO_LABELS = {
   fato_atipico: 'Fato Atípico',
-  vitima_nao_representar: 'Vítima não quer respresentar',
+  vitima_nao_representar: 'Vítima não quer representar',
   pericia: 'Perícia',
   dp_om_atribuicao: 'DP com atribuição',
   decidir_posteriormente: 'Decidir Posterior.',
@@ -166,6 +167,146 @@ let currentMarkdownDoc = '';
 let currentRawDoc = '';
 let currentTokenStats = null;
 let currentActiveMdTab = 'rendered';
+let markItDownInitialized = false;
+let themeSwitcherInitialized = false;
+const processedEventIds = new Set();
+
+// ---- SISTEMA DE TEMAS (PADRÃO: PCSC Claro) ----
+const THEME_STORAGE_KEY = 'sisp_despacho_theme';
+const DEFAULT_THEME = 'pcsc-light';
+const VALID_THEMES = ['pcsc-light', 'pcsc-dark', 'light', 'dark'];
+const THEME_LABELS = {
+  'pcsc-light': 'PCSC Claro',
+  'pcsc-dark': 'PCSC Escuro',
+  'light': 'Cinza Claro',
+  'dark': 'Escuro'
+};
+const THEME_ICONS = {
+  'pcsc-light': '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.5L4.5 5.5v5.8c0 4.9 3.2 9.2 7.5 10.7 4.3-1.5 7.5-5.8 7.5-10.7V5.5L12 2.5z"/></svg>',
+  'pcsc-dark': '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" fill-opacity="0.22" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.5L4.5 5.5v5.8c0 4.9 3.2 9.2 7.5 10.7 4.3-1.5 7.5-5.8 7.5-10.7V5.5L12 2.5z"/></svg>',
+  'light': '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2.2M12 19.8V22M4.93 4.93l1.56 1.56M17.51 17.51l1.56 1.56M2 12h2.2M19.8 12H22M4.93 19.07l1.56-1.56M17.51 6.49l1.56-1.56"/></svg>',
+  'dark': '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5a8.5 8.5 0 1 0 11 11z"/></svg>'
+};
+
+function applyTheme(theme, persist = false) {
+  const safeTheme = VALID_THEMES.includes(theme) ? theme : DEFAULT_THEME;
+  document.documentElement.setAttribute('data-theme', safeTheme);
+  if (document.body) {
+    document.body.setAttribute('data-theme', safeTheme);
+  }
+
+  const iconEl = document.getElementById('themeToggleIcon');
+  if (iconEl) {
+    iconEl.innerHTML = THEME_ICONS[safeTheme];
+  }
+
+  const toggleBtn = document.getElementById('btnThemeToggle');
+  if (toggleBtn) {
+    const label = THEME_LABELS[safeTheme] || safeTheme;
+    toggleBtn.title = `Tema: ${label}`;
+    toggleBtn.setAttribute('aria-label', `Alterar tema visual (atual: ${label})`);
+  }
+
+  document.querySelectorAll('.theme-option').forEach(opt => {
+    const isActive = opt.dataset.themeValue === safeTheme;
+    opt.classList.toggle('active', isActive);
+    opt.setAttribute('aria-checked', isActive ? 'true' : 'false');
+  });
+
+  if (persist) {
+    try {
+      localStorage.setItem(THEME_STORAGE_KEY, safeTheme);
+    } catch (e) {}
+    if (typeof chrome !== 'undefined' && chrome.storage && chrome.storage.local) {
+      chrome.storage.local.set({ theme: safeTheme });
+    }
+  }
+}
+
+function initThemeSwitcher() {
+  if (themeSwitcherInitialized) return;
+  themeSwitcherInitialized = true;
+
+  const currentAttr = document.documentElement.getAttribute('data-theme');
+  const initialTheme = VALID_THEMES.includes(currentAttr) ? currentAttr : DEFAULT_THEME;
+  applyTheme(initialTheme, false);
+
+  const switcher = document.getElementById('themeSwitcher');
+  const toggleBtn = document.getElementById('btnThemeToggle');
+  const popover = document.getElementById('themePopover');
+
+  function closePopover(returnFocus = false) {
+    if (!popover || !toggleBtn) return;
+    popover.classList.add('hidden');
+    toggleBtn.setAttribute('aria-expanded', 'false');
+    if (returnFocus) toggleBtn.focus();
+  }
+
+  function openPopover() {
+    if (!popover || !toggleBtn) return;
+    popover.classList.remove('hidden');
+    toggleBtn.setAttribute('aria-expanded', 'true');
+  }
+
+  if (toggleBtn && popover) {
+    toggleBtn.addEventListener('click', e => {
+      e.stopPropagation();
+      if (popover.classList.contains('hidden')) {
+        openPopover();
+      } else {
+        closePopover(false);
+      }
+    });
+  }
+
+  document.querySelectorAll('.theme-option').forEach(opt => {
+    opt.addEventListener('click', () => {
+      const selected = opt.dataset.themeValue;
+      applyTheme(selected, true);
+      closePopover(true);
+    });
+  });
+
+  document.addEventListener('click', e => {
+    if (!popover || popover.classList.contains('hidden')) return;
+    if (switcher && !switcher.contains(e.target)) {
+      closePopover(false);
+    }
+  });
+
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && popover && !popover.classList.contains('hidden')) {
+      closePopover(true);
+    }
+  });
+
+  if (typeof chrome !== 'undefined' && chrome.storage && chrome.storage.local) {
+    chrome.storage.local.get(['theme'], data => {
+      if (data && VALID_THEMES.includes(data.theme)) {
+        if (data.theme !== document.documentElement.getAttribute('data-theme')) {
+          applyTheme(data.theme, false);
+        }
+        try {
+          localStorage.setItem(THEME_STORAGE_KEY, data.theme);
+        } catch (e) {}
+      } else {
+        chrome.storage.local.set({ theme: initialTheme });
+      }
+    });
+
+    if (chrome.storage.onChanged) {
+      chrome.storage.onChanged.addListener((changes, areaName) => {
+        if (areaName === 'local' && changes.theme && VALID_THEMES.includes(changes.theme.newValue)) {
+          const next = changes.theme.newValue;
+          applyTheme(next, false);
+          try {
+            localStorage.setItem(THEME_STORAGE_KEY, next);
+          } catch (e) {}
+        }
+      });
+    }
+  }
+}
 
 function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
 
@@ -327,29 +468,27 @@ function renderAnalysisBox(fatos, resumo, state, message) {
 
   const stateClass = state ? ' ' + state : '';
   const resumoHtml = resumo
-    ? `<div class="analysis-resumo" style="margin-top: 2px; padding-top: 2px; border-top: none; font-size: 11px; line-height: 1.6; color: var(--text); font-family: 'IBM Plex Mono', monospace; white-space: pre-wrap;">${escapeHtml(resumo)}</div>`
-    : `<div class="analysis-resumo${stateClass}" style="margin-top: 2px; padding-top: 2px; border-top: none; font-size: 11px; line-height: 1.6; font-family: 'IBM Plex Mono', monospace; white-space: pre-wrap;">${escapeHtml(message || 'Aguardando geração da análise...')}</div>`;
+    ? `<div class="analysis-resumo analysis-resumo-inline">${escapeHtml(resumo)}</div>`
+    : `<div class="analysis-resumo analysis-resumo-inline${stateClass}">${escapeHtml(message || 'Aguardando geração da análise...')}</div>`;
 
   document.getElementById('analysisBox').innerHTML = resumoHtml;
 
   const copyBtn = document.getElementById('btnCopyResumo');
   if (copyBtn) {
     if (resumo) {
-      copyBtn.style.display = 'inline-flex';
+      copyBtn.classList.remove('hidden');
       const newCopyBtn = copyBtn.cloneNode(true);
       copyBtn.parentNode.replaceChild(newCopyBtn, copyBtn);
       
       newCopyBtn.addEventListener('click', () => {
         navigator.clipboard.writeText(resumo)
           .then(() => {
-            const originalText = newCopyBtn.innerHTML;
+            const originalHtml = newCopyBtn.innerHTML;
             newCopyBtn.innerHTML = '✓ Copiado!';
-            newCopyBtn.style.borderColor = '#22c55e';
-            newCopyBtn.style.color = '#22c55e';
+            newCopyBtn.classList.add('copied');
             setTimeout(() => {
-              newCopyBtn.innerHTML = originalText;
-              newCopyBtn.style.borderColor = '#38bdf8';
-              newCopyBtn.style.color = '#38bdf8';
+              newCopyBtn.innerHTML = originalHtml;
+              newCopyBtn.classList.remove('copied');
             }, 2000);
           })
           .catch(err => {
@@ -357,7 +496,8 @@ function renderAnalysisBox(fatos, resumo, state, message) {
           });
       });
     } else {
-      copyBtn.style.display = 'none';
+      copyBtn.classList.add('hidden');
+      copyBtn.classList.remove('copied');
     }
   }
 }
@@ -445,6 +585,9 @@ function updateMarkItDownUI(markdownText, rawText, metadata = {}) {
  * Inicializa os ouvintes de eventos da UI do MarkItDown (abas, drawer e botões).
  */
 function initMarkItDownUI() {
+  if (markItDownInitialized) return;
+  markItDownInitialized = true;
+
   const btnToggle = document.getElementById('btnToggleMdView');
   const drawer = document.getElementById('mdDrawer');
   const btnClose = document.getElementById('btnCloseMdDrawer');
@@ -505,7 +648,11 @@ function initMarkItDownUI() {
       navigator.clipboard.writeText(textToCopy).then(() => {
         const orig = btnCopy.innerHTML;
         btnCopy.innerHTML = '✓ Copiado!';
-        setTimeout(() => { btnCopy.innerHTML = orig; }, 1800);
+        btnCopy.classList.add('copied');
+        setTimeout(() => {
+          btnCopy.innerHTML = orig;
+          btnCopy.classList.remove('copied');
+        }, 1800);
       }).catch(err => {
         console.error('[Despacho IA] Erro ao copiar MD:', err);
       });
@@ -658,18 +805,26 @@ async function initApp() {
 
     document.getElementById('loginScreen').classList.remove('hidden');
     document.getElementById('panelFlow').classList.add('hidden');
+    document.getElementById('panelFlow').classList.remove('active');
     document.getElementById('panelConfig').classList.add('hidden');
-    document.querySelector('.bottom-nav').style.display = 'none';
-    document.getElementById('btnLogout').style.display = 'none';
+    document.getElementById('panelConfig').classList.remove('active');
+    document.getElementById('btnRegrasToggle').classList.add('hidden');
+    document.getElementById('btnRegrasToggle').classList.remove('active');
+    document.getElementById('activeAiBadge').classList.add('hidden');
+    document.getElementById('btnLogout').classList.add('hidden');
     return; // Para a execução aqui
   }
 
   // 3. Está logado: exibe interface normal e botão de sair
   document.getElementById('loginScreen').classList.add('hidden');
   document.getElementById('panelFlow').classList.remove('hidden');
-  document.getElementById('panelConfig').classList.remove('hidden'); // ADICIONADO
-  document.querySelector('.bottom-nav').style.display = 'flex';
-  document.getElementById('btnLogout').style.display = 'block';
+  document.getElementById('panelFlow').classList.add('active');
+  document.getElementById('panelConfig').classList.remove('hidden');
+  document.getElementById('panelConfig').classList.remove('active');
+  document.getElementById('btnRegrasToggle').classList.remove('hidden');
+  document.getElementById('btnRegrasToggle').classList.remove('active');
+  document.getElementById('activeAiBadge').classList.remove('hidden');
+  document.getElementById('btnLogout').classList.remove('hidden');
 
   // 4. Carrega configurações, migra chaves legadas e renderiza regras/logs
   chrome.storage.local.get([
@@ -718,31 +873,44 @@ async function initApp() {
   });
 }
 
-// Inicia o app
+// Inicia o seletor de temas (única vez) e o app
+initThemeSwitcher();
 initApp();
 
-// Listen for events from content script (via background)
-chrome.runtime.onMessage.addListener(msg => {
-  if (msg.type === 'LOG') addLog(msg.msg, msg.level);
-  if (msg.type === 'STEP_DONE') {
-    onStepDone(msg.step);
+function handleContentEvent(type, payload) {
+  if (!type || !payload) return;
+  if (payload._evId) {
+    if (processedEventIds.has(payload._evId)) return;
+    processedEventIds.add(payload._evId);
+    if (processedEventIds.size > 200) {
+      const oldest = processedEventIds.values().next().value;
+      processedEventIds.delete(oldest);
+    }
   }
-  if (msg.type === 'STEP_ERROR') { addLog(`Erro passo ${msg.step}: ${msg.msg}`, 'error'); setStatus(msg.msg, 'error'); }
+
+  if (type === 'LOG') addLog(payload.msg, payload.level);
+  if (type === 'STEP_DONE') onStepDone(payload.step);
+  if (type === 'STEP_ERROR') {
+    addLog(`Erro passo ${payload.step}: ${payload.msg}`, 'error');
+    setStatus(payload.msg, 'error');
+  }
+}
+
+// Listen for events from content script directly (MV3)
+chrome.runtime.onMessage.addListener(msg => {
+  if (msg && (msg.type === 'LOG' || msg.type === 'STEP_DONE' || msg.type === 'STEP_ERROR')) {
+    handleContentEvent(msg.type, msg);
+  }
 });
 
-// Also poll storage for events from content script
+// Fallback: poll storage for events from content script (deduplicated by _evId)
 setInterval(() => {
   chrome.storage.local.get(['lastEvent'], data => {
     if (!data.lastEvent) return;
     const ev = data.lastEvent;
-    // Only process once (within last 2s)
     if (Date.now() - ev.ts > 2000) return;
     chrome.storage.local.remove('lastEvent');
-    if (ev.type === 'LOG') addLog(ev.payload.msg, ev.payload.level);
-    if (ev.type === 'STEP_DONE') {
-      onStepDone(ev.payload.step);
-    }
-    if (ev.type === 'STEP_ERROR') { addLog(`Erro passo ${ev.payload.step}: ${ev.payload.msg}`, 'error'); }
+    handleContentEvent(ev.type, ev.payload || {});
   });
 }, 400);
 
@@ -869,7 +1037,8 @@ async function sendToAllFramesForResponse(tabId, cmd) {
             resolve(Object.assign({}, base, {
               tipo: base.tipo || (withTipo && withTipo.tipo) || null,
               despacho: base.despacho || (withTipo && withTipo.despacho) || null,
-              fatos: base.fatos || (withTipo && withTipo.fatos) || 'Verificar BO'
+              fatos: base.fatos || (withTipo && withTipo.fatos) || 'Verificar BO',
+              hasDecidirPosteriormente: results.some(r => r && r.hasDecidirPosteriormente)
             }));
           }
         });
@@ -893,10 +1062,79 @@ function resetStep5Button() {
   // btnAddDestinatario não existe no HTML v2, mas mantemos o reset de estado visual se necessário em outros botões
 }
 
+function hasDecidirPosteriormenteNoBO(texto) {
+  if (!texto || typeof texto !== 'string') return false;
+  const norm = texto.normalize('NFC').replace(/\s+/g, ' ');
+  const idxOutras = norm.search(/outras\s+informa[cç][oõ]es\s*:?/i);
+  if (idxOutras === -1) return false;
+  const trecho = norm.slice(idxOutras);
+  return /deseja\s+decidir\s+posteriormente\s+sobre\s+o\s+direito\s+de\s+representa[cç][aã]o\s+ou\s+queixa[\s\S]{0,350}?autor\s+do\s+fato\.?/i.test(trecho);
+}
+
+function updateDecidirPosteriormenteVisibility(detected) {
+  const sec = document.getElementById('secDecidirPosteriormente');
+  if (!sec) return;
+  sec.classList.toggle('hidden', !detected);
+}
+
+function resetFlowUI() {
+  hide('secAnalysis');
+  hide('secResumoIA');
+  hide('secDestinatario');
+  hide('secDone');
+  hide('despachoSuggestion');
+  hide('mdDrawer');
+  hide('mdTokenBadge');
+  updateDecidirPosteriormenteVisibility(false);
+
+  const copyBtn = document.getElementById('btnCopyResumo');
+  if (copyBtn) {
+    copyBtn.classList.add('hidden');
+    copyBtn.classList.remove('copied');
+  }
+
+  const analysisBox = document.getElementById('analysisBox');
+  if (analysisBox) {
+    analysisBox.innerHTML = '<div class="analysis-placeholder">Clique no botão acima para gerar o resumo com IA.</div>';
+  }
+
+  const sel = document.getElementById('selectManualTipo');
+  if (sel) sel.value = '';
+
+  const dest = document.getElementById('destinatarioName');
+  if (dest) dest.textContent = '—';
+
+  currentTipo = null;
+  currentDespacho = null;
+  currentPolicial = null;
+  currentResumoIA = null;
+  currentRelatoText = '';
+  currentFatos = '';
+  currentMarkdownDoc = '';
+  currentRawDoc = '';
+  currentTokenStats = null;
+
+  resetStep5Button();
+
+  for (let i = 1; i <= 7; i++) {
+    const btnM = document.getElementById('btnM' + i);
+    if (btnM) btnM.classList.remove('success');
+  }
+  const btn31 = document.getElementById('btnM3_1');
+  if (btn31) btn31.classList.remove('success');
+  const btn41 = document.getElementById('btnM4_1_decidir');
+  if (btn41) btn41.classList.remove('success');
+}
+
 function onStepDone(step) {
   // ATUALIZAR COR DO BOTAO MANUAL
   const btnM = document.getElementById('btnM' + step);
   if (btnM) btnM.classList.add('success');
+
+  if (step === 4 && currentTipo === 'decidir_posteriormente') {
+    const btn41 = document.getElementById('btnM4_1_decidir');
+    if (btn41) btn41.classList.add('success');
+  }
 
   if (step === 1) {
     addLog('Aguardando carregamento do BO...', 'info');
@@ -1051,17 +1289,7 @@ document.getElementById('btnStart').addEventListener('click', async () => {
     return;
   }
   // Reset flow
-  hide('secAnalysis'); hide('secResumoIA'); hide('secDestinatario'); hide('secDone');
-  document.getElementById('analysisBox').innerHTML = '<div style="color: #64748b; font-size: 13px;">Clique no botão acima para gerar o resumo com IA.</div>';
-  hide('despachoSuggestion');
-  document.getElementById('selectManualTipo').value = '';
-  resetStep5Button();
-
-  // Reset manual buttons
-  for (let i = 1; i <= 7; i++) {
-    const btnM = document.getElementById('btnM' + i);
-    if (btnM) btnM.classList.remove('success');
-  }
+  resetFlowUI();
 
   setStatus('Clicando no BO...', 'active');
   addLog('Iniciando — clicando no primeiro BO', 'info');
@@ -1147,6 +1375,13 @@ async function triggerStep3() {
         console.error('[Despacho IA] scripting API error:', e);
       }
     }
+  }
+
+  // Detecta se o BO possui a cientificação "Decidir posteriormente" em Outras Informações
+  const detectarDecidirPost = !!(res.hasDecidirPosteriormente || hasDecidirPosteriormenteNoBO(currentRelatoText));
+  updateDecidirPosteriormenteVisibility(detectarDecidirPost);
+  if (detectarDecidirPost) {
+    addLog('Cientificação "Decidir posteriormente" detectada no BO — botão 4.1 habilitado ✓', 'warning');
   }
 
   if (/relato\s+individual/i.test(currentRelatoText)) {
@@ -1362,6 +1597,12 @@ async function triggerStep3_1() {
     }
   }
 
+  // Detecta também pelo botão 3.1 se há cientificação "Decidir posteriormente" no BO
+  if (hasDecidirPosteriormenteNoBO(rawFullText)) {
+    updateDecidirPosteriormenteVisibility(true);
+    addLog('Cientificação "Decidir posteriormente" detectada no BO — botão 4.1 habilitado ✓', 'warning');
+  }
+
   // 7. Sanitização e Frontmatter MarkItDown
   let markdownFinal = markdownConverted;
   if (typeof MarkItDownCleaner !== 'undefined' && markdownConverted) {
@@ -1433,17 +1674,7 @@ document.getElementById('btnNext').addEventListener('click', async () => {
     return;
   }
   // Reset flow
-  hide('secAnalysis'); hide('secResumoIA'); hide('secDestinatario'); hide('secDone');
-  document.getElementById('analysisBox').innerHTML = '<div style="color: #64748b; font-size: 13px;">Clique no botão acima para gerar o resumo com IA.</div>';
-  hide('despachoSuggestion');
-  document.getElementById('selectManualTipo').value = '';
-  resetStep5Button();
-
-  // Reset manual buttons
-  for (let i = 1; i <= 7; i++) {
-    const btnM = document.getElementById('btnM' + i);
-    if (btnM) btnM.classList.remove('success');
-  }
+  resetFlowUI();
 
   setStatus('Clicando no BO...', 'active');
   addLog('Iniciando — clicando no próximo BO', 'info');
@@ -1494,7 +1725,7 @@ function renderRules() {
   if (!c) return;
 
   if (!Array.isArray(rules) || rules.length === 0) {
-    c.innerHTML = '<p style="color:var(--muted);font-size:10px;text-align:center;padding:8px 0;">Nenhuma regra configurada.</p>';
+    c.innerHTML = '<p class="empty-rules-msg">Nenhuma regra configurada.</p>';
     return;
   }
   
@@ -1601,7 +1832,7 @@ function renderCustomRules() {
   updateCustomRulesCounter();
 
   if (!Array.isArray(customRules) || customRules.length === 0) {
-    c.innerHTML = '<p style="color:var(--muted);font-size:11px;text-align:center;padding:12px 0;">Nenhum despacho personalizado cadastrado.</p>';
+    c.innerHTML = '<p class="empty-rules-msg">Nenhum despacho personalizado cadastrado.</p>';
     return;
   }
 
@@ -1698,19 +1929,12 @@ function updateCustomRulesMenu() {
     validCount++;
     const opt = document.createElement('option');
     opt.value = `custom_${idx}`;
-    opt.style.background = '#1a2235';
-    opt.style.color = '#38bdf8';
+    opt.className = 'opt-custom';
     opt.textContent = parsed.label;
     optgroup.appendChild(opt);
   });
 
-  if (validCount > 0) {
-    optgroup.classList.remove('hidden');
-    optgroup.style.display = '';
-  } else {
-    optgroup.classList.add('hidden');
-    optgroup.style.display = 'none';
-  }
+  optgroup.classList.toggle('hidden', validCount === 0);
 }
 
 // ---- LOG ----
@@ -1726,9 +1950,20 @@ function addLog(msg, level = 'info') {
 function renderLogs() {
   const c = document.getElementById('logScroll');
   if (logs.length === 0) { c.innerHTML = '<span class="log-empty">Aguardando ações...</span>'; return; }
-  c.innerHTML = logs.slice(0, 8).map(l =>
-    `<div class="log-entry"><span class="log-time">${l.time}</span><span class="log-msg ${l.level}">${l.msg}</span></div>`
-  ).join('');
+  const allowedLevels = new Set(['info', 'success', 'warning', 'error']);
+  c.innerHTML = logs.slice(0, 8).map(l => {
+    const level = allowedLevels.has(l.level) ? l.level : 'info';
+    return `<div class="log-entry"><span class="log-time">${escapeHtml(l.time)}</span><span class="log-msg ${level}">${escapeHtml(l.msg)}</span></div>`;
+  }).join('');
+}
+
+const btnClearLogsEl = document.getElementById('btnClearLogs');
+if (btnClearLogsEl) {
+  btnClearLogsEl.addEventListener('click', () => {
+    logs = [];
+    chrome.storage.local.set({ logs: [] });
+    renderLogs();
+  });
 }
 
 // ---- STATUS ----
@@ -1738,29 +1973,10 @@ function setStatus(text, state = '') {
 }
 
 // ---- CONTROLE MANUAL ----
-document.getElementById('toggleManualHeader').addEventListener('click', () => {
-  document.getElementById('manualControls').classList.toggle('hidden');
-});
-
 document.getElementById('btnResetManual').addEventListener('click', (e) => {
   e.stopPropagation(); // Previne fechar/abrir a sanfona
   isAutoMode = false;
-  
-  // Limpa a interface de análise e resultados
-  hide('secAnalysis'); hide('secResumoIA'); hide('secDestinatario'); hide('secDone');
-  document.getElementById('analysisBox').innerHTML = '<div style="color: #64748b; font-size: 13px;">Clique no botão acima para gerar o resumo com IA.</div>';
-  hide('despachoSuggestion');
-  document.getElementById('selectManualTipo').value = '';
-  resetStep5Button();
-  
-  // Limpa o estado visual dos botões manuais
-  for (let i = 1; i <= 7; i++) {
-    const btnM = document.getElementById('btnM' + i);
-    if (btnM) btnM.classList.remove('success');
-  }
-  const btn31 = document.getElementById('btnM3_1');
-  if (btn31) btn31.classList.remove('success');
-  
+  resetFlowUI();
   setStatus('Pronto', '');
   addLog('Ciclo manual resetado', 'info');
 });
@@ -1797,6 +2013,24 @@ document.getElementById('btnM4').addEventListener('click', async () => {
   document.getElementById('destinatarioName').textContent = pol || 'Nenhum policial';
   await sendToTab('STEP4_INSERT_DESPACHO', { despacho: desp, rules });
 });
+
+// ---- Botão 4.1 Decidir posteriormente ----
+const btnM4_1El = document.getElementById('btnM4_1_decidir');
+if (btnM4_1El) {
+  btnM4_1El.addEventListener('click', async () => {
+    console.log('[Popup] Botão M4.1 Decidir posteriormente clicado');
+    isAutoMode = false;
+    currentTipo = 'decidir_posteriormente';
+    currentDespacho = DESPACHOS.decidir_posteriormente;
+    currentPolicial = getPolicial('decidir_posteriormente');
+
+    document.getElementById('destinatarioName').textContent = currentPolicial || 'Nenhum policial';
+    updateDespachoUI('decidir_posteriormente', currentDespacho);
+    addLog('Inserindo despacho: Decidir posteriormente (4.1)', 'info');
+    setStatus('Inserindo despacho...', 'active');
+    await sendToTab('STEP4_INSERT_DESPACHO', { despacho: currentDespacho, rules });
+  });
+}
 
 document.getElementById('btnM5').addEventListener('click', async () => {
   console.log('[Popup] Botão M5 clicado');
@@ -1863,6 +2097,13 @@ document.getElementById('selectManualTipo').addEventListener('change', async (e)
     label = TIPO_LABELS[tipo] || tipo;
   }
 
+  if (!desp) {
+    addLog(`Despacho não encontrado para: ${label || tipo}`, 'warning');
+    setStatus('Despacho não configurado', 'warn');
+    e.target.value = '';
+    return;
+  }
+
   currentTipo = tipo;
   currentDespacho = desp;
   currentPolicial = pol;
@@ -1908,6 +2149,18 @@ document.getElementById('btnLogin').addEventListener('click', async () => {
 
   btnText.textContent = 'Entrar';
   document.getElementById('btnLogin').disabled = false;
+});
+
+['loginEmail', 'loginSenha'].forEach(id => {
+  const el = document.getElementById(id);
+  if (el) {
+    el.addEventListener('keydown', e => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        document.getElementById('btnLogin').click();
+      }
+    });
+  }
 });
 
 document.getElementById('btnLogout').addEventListener('click', async () => {

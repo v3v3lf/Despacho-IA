@@ -52,7 +52,7 @@ function openPanel() {
     if (typeof bounds.top === 'number') opts.top = bounds.top;
 
     chrome.windows.create(opts, function (win) {
-      setPanelId(win.id);
+      if (win && win.id) setPanelId(win.id);
     });
   });
 }
@@ -93,10 +93,9 @@ function findSispTab(callback) {
 
 chrome.runtime.onMessage.addListener(function (message, sender, sendResponse) {
 
-  // Messages FROM content scripts (any frame) -> forward to popup
+  // Messages FROM content scripts (any frame) -> persist as fallback (MV3 already delivers directly to popup)
   if (message.type === 'LOG' || message.type === 'STEP_DONE' || message.type === 'STEP_ERROR') {
     chrome.storage.local.set({ lastEvent: { type: message.type, payload: message, ts: Date.now() } });
-    chrome.runtime.sendMessage(message).catch(function () { });
     sendResponse({ ok: true });
     return true;
   }
@@ -105,15 +104,8 @@ chrome.runtime.onMessage.addListener(function (message, sender, sendResponse) {
   if (message.type === 'SEND_TO_FRAME_TYPE') {
     var cmd = message.cmd;
     var frameType = message.frameType || 'ANY';
-    
-    findSispTab(function (tab) {
-      if (!tab) { 
-        console.warn('[Background] Nenhuma aba do SISP encontrada para:', cmd.type);
-        sendResponse({ ok: false, err: 'no tab' }); 
-        return; 
-      }
-      
-      var tabId = tab.id;
+
+    var routeToTab = function (tabId) {
       console.log(`[Background] Roteando ${cmd.type} para frame ${frameType} na aba ${tabId}`);
 
       chrome.webNavigation.getAllFrames({ tabId: tabId }, function (frames) {
@@ -133,7 +125,20 @@ chrome.runtime.onMessage.addListener(function (message, sender, sendResponse) {
         });
         sendResponse({ ok: true, sentTo: frames.length });
       });
-    });
+    };
+
+    if (typeof message.tabId === 'number') {
+      routeToTab(message.tabId);
+    } else {
+      findSispTab(function (tab) {
+        if (!tab) {
+          console.warn('[Background] Nenhuma aba do SISP encontrada para:', cmd.type);
+          sendResponse({ ok: false, err: 'no tab' });
+          return;
+        }
+        routeToTab(tab.id);
+      });
+    }
     return true;
   }
 

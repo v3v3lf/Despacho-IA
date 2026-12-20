@@ -65,13 +65,19 @@
 
       // 8. Listas não ordenadas
       html = html.replace(/^\s*-\s+(.*$)/gim, '<li class="md-li">$1</li>');
-      html = html.replace(/(<li class="md-li">[\s\S]*?<\/li>)(?![\s\S]*?<li class="md-li">)/gim, '<ul class="md-ul">$1</ul>');
+      html = html.replace(/(?:<li class="md-li">.*<\/li>\n?)+/g, match => `<ul class="md-ul">${match}</ul>`);
 
       // 9. Citações / Blockquotes
       html = html.replace(/^\>\s+(.*$)/gim, '<blockquote class="md-quote">$1</blockquote>');
 
-      // 10. Links
-      html = html.replace(/\[([^\]]+)\]\(([^)]+)\)/g, '<a href="$2" target="_blank" class="md-link">$1 ↗</a>');
+      // 10. Links (apenas http/https)
+      html = html.replace(/\[([^\]]+)\]\(([^)]+)\)/g, (match, label, url) => {
+        const trimmedUrl = (url || '').trim();
+        if (/^https?:\/\//i.test(trimmedUrl)) {
+          return `<a href="${trimmedUrl}" target="_blank" rel="noopener noreferrer" class="md-link">${label} ↗</a>`;
+        }
+        return label;
+      });
 
       // 11. Parágrafos e quebras de linha
       const blocks = html.split(/\n\n+/);

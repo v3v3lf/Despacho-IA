@@ -1,9 +1,10 @@
 <!DOCTYPE html>
-<html lang="pt-BR">
+<html lang="pt-BR" data-theme="pcsc-light">
 
 <head>
   <meta charset="UTF-8">
   <title>Despacho BO</title>
+  <script src="theme-init.js"></script>
   <link rel="stylesheet" href="popup.css">
 </head>
 
@@ -13,17 +14,46 @@
     <header class="header">
       <div class="badge-row">
         <span class="badge">SISP</span>
-        <span class="version">v2.6</span>
+        <span class="version">v2.7</span>
         <div id="activeAiBadge" class="active-ai-badge" title="Provedor e Modelo de IA Ativos">🌐 Gemini 2.5 Flash</div>
-        <button class="btn-regras-header" id="btnRegrasToggle">
-          ⚙ REGRAS
-        </button>
+        <div class="header-actions">
+          <div class="theme-switcher" id="themeSwitcher">
+            <button type="button" class="btn-theme-toggle" id="btnThemeToggle" aria-haspopup="true" aria-expanded="false" aria-label="Alterar tema visual" title="Tema: PCSC Claro">
+              <span id="themeToggleIcon" class="theme-toggle-icon" aria-hidden="true"></span>
+            </button>
+            <div class="theme-popover hidden" id="themePopover" role="menu" aria-label="Temas visuais">
+              <button type="button" class="theme-option" role="menuitemradio" aria-checked="false" data-theme-value="pcsc-light">
+                <span class="theme-swatch swatch-pcsc-light" aria-hidden="true"></span>
+                <span class="theme-option-label">PCSC Claro</span>
+                <span class="theme-check" aria-hidden="true">✓</span>
+              </button>
+              <button type="button" class="theme-option" role="menuitemradio" aria-checked="false" data-theme-value="pcsc-dark">
+                <span class="theme-swatch swatch-pcsc-dark" aria-hidden="true"></span>
+                <span class="theme-option-label">PCSC Escuro</span>
+                <span class="theme-check" aria-hidden="true">✓</span>
+              </button>
+              <button type="button" class="theme-option" role="menuitemradio" aria-checked="false" data-theme-value="light">
+                <span class="theme-swatch swatch-light" aria-hidden="true"></span>
+                <span class="theme-option-label">Cinza Claro</span>
+                <span class="theme-check" aria-hidden="true">✓</span>
+              </button>
+              <button type="button" class="theme-option" role="menuitemradio" aria-checked="false" data-theme-value="dark">
+                <span class="theme-swatch swatch-dark" aria-hidden="true"></span>
+                <span class="theme-option-label">Escuro</span>
+                <span class="theme-check" aria-hidden="true">✓</span>
+              </button>
+            </div>
+          </div>
+          <button class="btn-regras-header" id="btnRegrasToggle">
+            ⚙ REGRAS
+          </button>
+        </div>
       </div>
-      <h1>Despacho <span>IA</span> <span style="color: white; font-size: 12px; font-weight: normal; letter-spacing: normal; background: none; -webkit-text-fill-color: white;">(Del. Verdi Furlanetto)</span></h1>
+      <h1>Despacho <span class="title-accent">IA</span> <span class="header-author">(Del. Verdi Furlanetto)</span></h1>
       <div class="status-bar">
         <div class="status-dot" id="statusDot"></div>
         <span id="statusText">Verificando...</span>
-        <button class="btn-action ghost" id="btnLogout" style="font-size: 10px; margin-left: 5px; padding: 2px 6px; display: none;">Sair</button>
+        <button class="btn-action ghost btn-logout hidden" id="btnLogout">Sair</button>
       </div>
     </header>
 
@@ -37,7 +67,7 @@
           <input type="email" id="loginEmail" placeholder="Email" autocomplete="username">
           <input type="password" id="loginSenha" placeholder="Senha" autocomplete="current-password">
         </div>
-        <button id="btnLogin" class="btn-action primary" style="width: 100%; margin-top: 10px; justify-content: center;">
+        <button id="btnLogin" class="btn-action primary btn-login">
           <span id="btnLoginText">Entrar</span>
         </button>
         <div id="loginError" class="login-error hidden"></div>
@@ -58,16 +88,12 @@
         </button>
       </section>
 
-      <!-- CONTROLE MANUAL -->
+      <!-- PASSOS MANUAIS (sempre visíveis) -->
       <section class="flow-section" id="secManual">
-        <div class="flow-header" id="toggleManualHeader" style="cursor:pointer;user-select:none; justify-content: space-between;">
-          <div style="display: flex; align-items: center; gap: 10px;">
-            <span class="step-num" style="font-size:13px;">🎛</span>
-            <span class="step-label">Controle Manual ▾</span>
-          </div>
+        <div class="manual-actions-row">
           <button id="btnResetManual" class="btn-manual-reset">↻ Resetar</button>
         </div>
-        <div id="manualControls" class="hidden">
+        <div id="manualControls">
           <div class="manual-steps-list">
 
             <!-- STEP 1 - Clique BO -->
@@ -83,26 +109,26 @@
             <!-- STEP 3 - Analisar + 3.1 Resumir com IA -->
             <div class="manual-step-group">
               <button class="btn-manual full" id="btnM3">③ Analisar</button>
-              <button class="btn-manual full" id="btnM3_1" style="background: linear-gradient(135deg, #1e3a5f 0%, #0f2027 100%); border: 1px solid #38bdf8;"><span style="display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;border-radius:50%;border:1.5px solid currentColor;font-size:10px;font-weight:bold;margin-right:4px;flex-shrink:0;">3.1</span> Resumir com IA o BO</button>
+              <button class="btn-manual full btn-manual-ai" id="btnM3_1"><span class="step-badge-mini">3.1</span> Resumir com IA o BO</button>
               <div class="inline-phase hidden" id="secResumoIA">
-                <div class="phase-label" style="display: flex; align-items: center; justify-content: space-between; gap: 8px;">
-                  <div style="display: flex; align-items: center; gap: 6px;">
-                    <span class="step-num small" style="display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:50%;border:1.5px solid currentColor;font-size:10px;font-weight:bold;">3.1</span>
+                <div class="phase-label resumo-phase-label">
+                  <div class="resumo-label-left">
+                    <span class="step-num small step-badge-mini">3.1</span>
                     <span class="step-label">Resumo com IA</span>
                   </div>
-                  <div style="display: flex; align-items: center; gap: 4px;">
+                  <div class="resumo-label-actions">
                     <span id="mdTokenBadge" class="md-token-badge hidden">⚡ Otimizado: -54% tokens</span>
-                    <button class="btn-manual" id="btnToggleMdView" title="Ver documento em formato Markdown" style="display: inline-flex; align-items: center; gap: 4px; padding: 2px 6px; font-size: 9px; height: 18px; line-height: 1; background: #0f172a; border: 1px solid #38bdf8; color: #38bdf8; border-radius: 3px; font-weight: bold; cursor: pointer;">
+                    <button class="btn-mini-action" id="btnToggleMdView" title="Ver documento em formato Markdown">
                       📄 Ver .md
                     </button>
-                    <button class="btn-manual" id="btnCopyResumo" style="display: none; align-items: center; gap: 4px; padding: 2px 6px; font-size: 9px; height: 18px; line-height: 1; background: transparent; border: 1px solid #38bdf8; color: #38bdf8; border-radius: 3px; font-weight: bold; cursor: pointer; transition: all 0.2s;">
-                      <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0;"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+                    <button class="btn-mini-action btn-copy-resumo hidden" id="btnCopyResumo">
+                      <svg class="copy-icon-svg" width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
                       Copiar
                     </button>
                   </div>
                 </div>
                 <div class="analysis-box" id="analysisBox">
-                  <div style="color: #64748b; font-size: 13px;">Clique no botão acima para gerar o resumo com IA.</div>
+                  <div class="analysis-placeholder">Clique no botão acima para gerar o resumo com IA.</div>
                 </div>
 
                 <!-- CARD / DRAWER DE MARKDOWN EXPANSÍVEL -->
@@ -122,7 +148,7 @@
                   <div id="mdRenderedView" class="md-view-content"></div>
                   <div id="mdRawView" class="md-view-content hidden">
                     <textarea id="mdRawTextarea" class="md-textarea" spellcheck="false" placeholder="Markdown do documento..."></textarea>
-                    <button type="button" class="btn-action primary" id="btnSaveEditedMd" style="margin-top: 6px; padding: 4px 8px; font-size: 11px; justify-content: center; width: 100%;">💾 Atualizar e Reanalisar com este Markdown</button>
+                    <button type="button" class="btn-action primary btn-save-edited-md" id="btnSaveEditedMd">💾 Atualizar e Reanalisar com este Markdown</button>
                   </div>
                   <div id="mdStatsView" class="md-view-content hidden">
                     <div class="md-stats-grid" id="mdStatsContainer"></div>
@@ -151,33 +177,41 @@
                 </div>
               </div>
 
+              <!-- 4.1 Decidir posteriormente (condicional) -->
+              <div id="secDecidirPosteriormente" class="substep-group decidir-post-wrapper hidden">
+                <div class="decidir-post-badge">⚠ Vítima optou por decidir posteriormente (prazo de 6 meses)</div>
+                <button class="btn-manual full btn-decidir-post" id="btnM4_1_decidir" type="button">
+                  <span class="step-badge-mini">4.1</span> Decidir posteriormente
+                </button>
+              </div>
+
               <!-- Select "Inserir outro despacho" unificado como botão -->
               <div class="inline-phase" id="insertOutroDespachoWrapper">
                 <select id="selectManualTipo" class="select-outro-despacho">
-                  <option value="" style="background:#1a2235;color:#34d399;">＋ INSERIR OUTRO DESPACHO</option>
-                  <option value="fato_atipico" style="background:#1a2235;color:white;">Fato atípico</option>
-                  <option value="vitima_nao_representar" style="background:#1a2235;color:white;">Vítima não quer respresentar</option>
-                  <option value="pericia" style="background:#1a2235;color:white;">Perícia</option>
-                  <option value="dp_om_atribuicao" style="background:#1a2235;color:white;">DP com atribuição</option>
-                  <option value="decidir_posteriormente" style="background:#1a2235;color:white;">Decidir posteriormente</option>
-                  <option value="investigacao" style="background:#1a2235;color:white;">(Investigação)</option>
-                  <option value="estelionato" style="background:#1a2235;color:white;">(Estelionato)</option>
-                  <option value="estelionato_insignificancia" style="background:#1a2235;color:white;">Estelionato - Insignificância</option>
-                  <option value="queixa" style="background:#1a2235;color:white;">(Queixa)</option>
-                  <option value="jec_incondicionada" style="background:#1a2235;color:white;">(JEC-incondicionada)</option>
-                  <option value="jec_condicionada" style="background:#1a2235;color:white;">(JEC-condicionada)</option>
-                  <option value="oitivas_preliminares" style="background:#1a2235;color:white;">(OITIVAS PRELIMINARES-VÍTIMA)</option>
-                  <option value="desacordo_comercial" style="background:#1a2235;color:white;">Desacordo Comercial</option>
-                  <option value="fraude" style="background:#1a2235;color:white;">Fraude</option>
-                  <option value="estelionato_atribuicao" style="background:#1a2235;color:white;">Estelionato (Atribuição)</option>
-                  <option value="conflito_visitacao" style="background:#1a2235;color:white;">Conflito Visitação</option>
-                  <option value="devolucao_veiculo" style="background:#1a2235;color:white;">Devolução Veículo</option>
-                  <option value="cnh_sem_perigo" style="background:#1a2235;color:white;">CNH sem perigo</option>
-                  <option value="instaurar_ip" style="background:#1a2235;color:white;">Instaurar IP</option>
-                  <option value="imagens" style="background:#1a2235;color:white;">Imagens</option>
-                  <option value="aguardar_outro_elemento" style="background:#1a2235;color:white;">Aguardar outro elemento</option>
-                  <option value="rel_invest_sem_autoria" style="background:#1a2235;color:white;">Rel. Invest. s/ Autoria</option>
-                  <option value="oitivas_preliminares_testemunha" style="background:#1a2235;color:white;">(OITIVAS PRELIMINARES-TESTEMUNHA)</option>
+                  <option value="" class="opt-placeholder">＋ INSERIR OUTRO DESPACHO</option>
+                  <option value="fato_atipico">Fato atípico</option>
+                  <option value="vitima_nao_representar">Vítima não quer representar</option>
+                  <option value="pericia">Perícia</option>
+                  <option value="dp_om_atribuicao">DP com atribuição</option>
+                  <option value="decidir_posteriormente">Decidir posteriormente</option>
+                  <option value="investigacao">(Investigação)</option>
+                  <option value="estelionato">(Estelionato)</option>
+                  <option value="estelionato_insignificancia">Estelionato - Insignificância</option>
+                  <option value="queixa">(Queixa)</option>
+                  <option value="jec_incondicionada">(JEC-incondicionada)</option>
+                  <option value="jec_condicionada">(JEC-condicionada)</option>
+                  <option value="oitivas_preliminares">(OITIVAS PRELIMINARES-VÍTIMA)</option>
+                  <option value="desacordo_comercial">Desacordo Comercial</option>
+                  <option value="fraude">Fraude</option>
+                  <option value="estelionato_atribuicao">Estelionato (Atribuição)</option>
+                  <option value="conflito_visitacao">Conflito Visitação</option>
+                  <option value="devolucao_veiculo">Devolução Veículo</option>
+                  <option value="cnh_sem_perigo">CNH sem perigo</option>
+                  <option value="instaurar_ip">Instaurar IP</option>
+                  <option value="imagens">Imagens</option>
+                  <option value="aguardar_outro_elemento">Aguardar outro elemento</option>
+                  <option value="rel_invest_sem_autoria">Rel. Invest. s/ Autoria</option>
+                  <option value="oitivas_preliminares_testemunha">(OITIVAS PRELIMINARES-TESTEMUNHA)</option>
                   <optgroup id="optgroupCustomRules" label="── MEUS DESPACHOS PERSONALIZADOS ──" class="hidden"></optgroup>
                 </select>
               </div>
@@ -206,11 +240,11 @@
             </div>
 
             <!-- CONCLUÍDO (Movido para cá) -->
-            <div id="secDone" class="hidden" style="margin-top: 10px; display: flex; flex-direction: column; gap: 10px; align-items: center; background: rgba(52, 211, 153, 0.05); border: 1px solid rgba(52, 211, 153, 0.2); border-radius: 12px; padding: 15px;">
-              <button class="btn-action primary" id="btnNext" style="margin-top: 0;">
+            <div id="secDone" class="done-card hidden">
+              <button class="btn-action primary btn-next-bo" id="btnNext">
                 ▶ Próximo BO
               </button>
-              <div class="done-text" style="color: #34d399; font-weight: 700;">BO processado com sucesso!</div>
+              <div class="done-text">BO processado com sucesso!</div>
             </div>
 
           </div>
@@ -291,7 +325,7 @@
           </div>
 
           <!-- 6. BOTÃO SALVAR E FEEDBACK -->
-          <button class="btn-action primary" id="btnSaveAiConfig" style="width: 100%; margin-top: 4px; justify-content: center;">
+          <button class="btn-action primary btn-save-ai" id="btnSaveAiConfig">
             💾 Salvar Configurações da IA
           </button>
           <small id="aiConfigStatus">A IA fará a análise do BO ao acionar o passo ③ Analisar.</small>
@@ -327,28 +361,35 @@
         <div id="customRulesContainer"></div>
         <button class="btn-add" id="btnAddCustomRule">+ Adicionar Despacho Personalizado</button>
       </section>
-    </div>
 
-    <!-- NAV TABS -->
-    <nav class="bottom-nav">
-      <button class="nav-tab active" data-panel="panelFlow" id="tabFlow">
-        <span>▶</span> Fluxo
-      </button>
-    </nav>
-    <div style="display:flex;gap:5px;padding:5px 10px;">
-      <button class="btn-action ghost" id="btnDebugDOM" style="margin-top:0;font-size:10px;padding:6px;">
-        🔍 Inspecionar DOM
-      </button>
-      <button class="btn-action ghost" id="btnDebugForm" style="margin-top:0;font-size:10px;color:#f0a500;padding:6px;">
-        🔎 Inspecionar FORM
-      </button>
-    </div>
+      <!-- FERRAMENTAS, DIAGNÓSTICO E LOGS (movidos para dentro de REGRAS) -->
+      <section class="section config-footer-section" id="secToolsAndLogs">
+        <h2 class="section-title">🔧 Ferramentas e Diagnóstico</h2>
+        <nav class="bottom-nav">
+          <button class="nav-tab active" data-panel="panelFlow" id="tabFlow">
+            <span>▶</span> Fluxo
+          </button>
+        </nav>
+        <div class="debug-bar" id="debugBar">
+          <button class="btn-action ghost btn-debug" id="btnDebugDOM">
+            🔍 Inspecionar DOM
+          </button>
+          <button class="btn-action ghost btn-debug btn-debug-form" id="btnDebugForm">
+            🔎 Inspecionar FORM
+          </button>
+        </div>
 
-    <!-- LOG -->
-    <div class="log-bar">
-      <div class="log-scroll" id="logScroll">
-        <span class="log-empty">Aguardando ações...</span>
-      </div>
+        <!-- LOG -->
+        <div class="log-bar">
+          <div class="log-bar-header">
+            <span class="log-bar-title">Logs de atividade</span>
+            <button type="button" id="btnClearLogs" class="btn-clear-logs">Limpar</button>
+          </div>
+          <div class="log-scroll" id="logScroll">
+            <span class="log-empty">Aguardando ações...</span>
+          </div>
+        </div>
+      </section>
     </div>
 
   </div>

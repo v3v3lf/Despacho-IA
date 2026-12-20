@@ -43,6 +43,8 @@ async function deriveKey(password, salt) {
 }
 
 async function verifyPassword(password, storedHash) {
+  if (!storedHash || typeof storedHash !== 'string') return false;
+
   // Check se é formato novo (PBKDF2 com salt:hash)
   if (storedHash.includes(':')) {
     const [saltHex, hashHex] = storedHash.split(':');
