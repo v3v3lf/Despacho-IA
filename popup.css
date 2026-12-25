@@ -3086,3 +3086,738 @@ input:checked + .slider:before {
   text-align: center;
   padding: 10px 0;
 }
+
+
+/* ==========================================================================
+   V3.0 — UX EXECUTIVA, SUGESTÕES IA, AUTOMAÇÃO CONFIGURÁVEL & BACKUP
+   (Usa exclusivamente variáveis CSS para total compatibilidade nos 4 temas)
+   ========================================================================== */
+
+.start-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.btn-start-main {
+  flex: 1;
+}
+
+/* Banner de novo BO detectado via MutationObserver */
+.new-bo-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 8px;
+  padding: 7px 10px;
+  background: var(--warning-bg);
+  border: 1px solid var(--warning-border);
+  border-radius: 8px;
+  color: var(--warning);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.new-bo-banner-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Barra de automação configurável (Opção C) */
+.automation-bar {
+  margin-top: 8px;
+  background: var(--inline-phase-bg);
+  border: 1px solid var(--inline-phase-border);
+  border-radius: 8px;
+  padding: 6px 10px;
+}
+
+.automation-summary {
+  cursor: pointer;
+  list-style: none;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-dim);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  user-select: none;
+}
+
+.automation-summary::-webkit-details-marker {
+  display: none;
+}
+
+.automation-summary::after {
+  content: '▾';
+  font-size: 11px;
+  color: var(--muted);
+  transition: transform 0.2s ease;
+}
+
+.automation-bar[open] .automation-summary::after {
+  transform: rotate(180deg);
+}
+
+.automation-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px 10px;
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border-soft);
+}
+
+.auto-opt {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 10.5px;
+  color: var(--text);
+  cursor: pointer;
+  user-select: none;
+}
+
+.auto-opt input[type="checkbox"] {
+  accent-color: var(--accent);
+  width: 13px;
+  height: 13px;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+/* Badge do número do BO */
+.bo-number-badge {
+  display: inline-flex;
+  align-items: center;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 9.5px;
+  font-weight: 600;
+  padding: 2px 6px;
+  border-radius: 5px;
+  background: var(--card-bg);
+  border: 1px solid var(--border);
+  color: var(--text-dim);
+  white-space: nowrap;
+}
+
+/* Chips de alertas jurídicos */
+.alerts-container {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 8px;
+}
+
+.alert-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1.3;
+  border: 1px solid var(--border);
+  background: var(--card-bg);
+  color: var(--text-dim);
+}
+
+.alert-chip.warning {
+  background: var(--warning-bg);
+  border-color: var(--warning-border);
+  color: var(--warning);
+}
+
+.alert-chip.danger {
+  background: var(--danger-bg);
+  border-color: var(--danger-border);
+  color: var(--danger);
+}
+
+.alert-chip.info {
+  background: var(--ws-badge-bg);
+  border-color: var(--ws-badge-border);
+  color: var(--ws-badge-text);
+}
+
+/* Lista de sugestões da IA (Top 1-3) */
+.ai-suggestions-section {
+  margin-top: 6px;
+  margin-bottom: 8px;
+}
+
+.ai-suggestions-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.suggestion-card {
+  width: 100%;
+  text-align: left;
+  background: var(--card-bg);
+  border: 1px solid var(--card-border);
+  border-radius: 9px;
+  padding: 8px 10px;
+  cursor: pointer;
+  color: var(--text);
+  font-family: inherit;
+  transition: all 0.16s ease;
+}
+
+.suggestion-card:hover {
+  border-color: var(--accent);
+  background: var(--surface-elevated);
+}
+
+.suggestion-card.selected {
+  border-color: var(--accent);
+  background: var(--section-active-bg);
+  box-shadow: 0 0 0 1px var(--accent-glow);
+}
+
+.suggestion-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-bottom: 3px;
+}
+
+.suggestion-card-title-row {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  flex-wrap: wrap;
+}
+
+.suggestion-rank {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 9px;
+  font-weight: 700;
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: var(--step-num-bg);
+  border: 1px solid var(--step-num-border);
+  color: var(--step-num-text);
+  flex-shrink: 0;
+}
+
+.suggestion-card.selected .suggestion-rank {
+  background: var(--tag-bg);
+  color: var(--tag-text);
+  border-color: transparent;
+}
+
+.suggestion-card-title {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.suggestion-card-conf {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--accent-strong);
+  flex-shrink: 0;
+}
+
+.suggestion-card-reason {
+  font-size: 10.5px;
+  color: var(--text-dim);
+  line-height: 1.35;
+}
+
+/* Badges de perfil (Sem destinatário / Externo / Personalizado) */
+.profile-badge {
+  display: inline-flex;
+  align-items: center;
+  font-size: 9px;
+  font-weight: 700;
+  padding: 1px 6px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface2);
+  color: var(--text-dim);
+  white-space: nowrap;
+}
+
+.profile-badge.no-dest {
+  background: var(--success-soft-bg);
+  border-color: var(--success-soft-border);
+  color: var(--success-soft-text);
+}
+
+.profile-badge.externo {
+  background: var(--warning-bg);
+  border-color: var(--warning-border);
+  color: var(--warning);
+}
+
+.profile-badge.custom {
+  background: var(--custom-badge-bg);
+  border-color: var(--custom-badge-border);
+  color: var(--custom-badge-text);
+}
+
+/* Editor de despacho */
+.suggestion-header-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-bottom: 6px;
+}
+
+.suggestion-editor-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.despacho-editor {
+  width: 100%;
+  min-height: 98px;
+  max-height: 220px;
+  padding: 8px 10px;
+  background: var(--preview-bg);
+  border: 1px solid var(--preview-border);
+  border-radius: 8px;
+  color: var(--preview-text);
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 10.5px;
+  line-height: 1.45;
+  resize: vertical;
+  outline: none;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.despacho-editor:focus {
+  border-color: var(--input-focus-border);
+  box-shadow: 0 0 0 2px var(--input-focus-ring);
+}
+
+.select-despacho-wrapper {
+  margin-top: 8px;
+  padding: 0;
+  background: transparent;
+  border: none;
+}
+
+/* Bloco de Destinatário & Execução em cadeia */
+.execucao-block {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border-soft);
+}
+
+.destinatario-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-bottom: 4px;
+}
+
+.destinatario-label {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-dim);
+}
+
+.destinatario-name-inline {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--destinatario-color);
+  text-shadow: var(--destinatario-shadow);
+}
+
+.destinatario-hint {
+  font-size: 10px;
+  color: var(--muted);
+  margin-bottom: 8px;
+  line-height: 1.35;
+}
+
+.destinatario-hint.warning {
+  color: var(--warning);
+}
+
+.exec-actions-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.btn-execute-flow {
+  flex: 1;
+  font-size: 12px;
+  padding: 10px 12px;
+}
+
+.btn-stop-flow {
+  flex-shrink: 0;
+  width: auto;
+  padding: 10px 12px;
+  border-color: var(--danger-border);
+  color: var(--danger);
+}
+
+/* Progresso em cadeia */
+.pipeline-progress {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 4px;
+  margin-top: 8px;
+}
+
+.pipe-pill {
+  text-align: center;
+  font-size: 9.5px;
+  font-weight: 700;
+  padding: 3px 4px;
+  border-radius: 6px;
+  background: var(--surface2);
+  border: 1px solid var(--border-soft);
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.pipe-pill.running {
+  background: var(--ws-badge-bg);
+  border-color: var(--ws-badge-border);
+  color: var(--ws-badge-text);
+}
+
+.pipe-pill.done {
+  background: var(--success-soft-bg);
+  border-color: var(--success-soft-border);
+  color: var(--success-soft-text);
+}
+
+.pipe-pill.skipped {
+  opacity: 0.65;
+  text-decoration: line-through;
+}
+
+.pipe-pill.error {
+  background: var(--danger-bg);
+  border-color: var(--danger-border);
+  color: var(--danger);
+}
+
+/* Contador de sessão no card concluído */
+.session-counter {
+  margin-top: 4px;
+  font-size: 10.5px;
+  font-weight: 600;
+  opacity: 0.85;
+}
+
+/* Acordeão compacto de passos manuais */
+.manual-accordion {
+  margin: 0 14px 12px;
+  background: var(--section-bg);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--r);
+  overflow: hidden;
+}
+
+.manual-accordion-summary {
+  cursor: pointer;
+  list-style: none;
+  padding: 9px 12px;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-dim);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  user-select: none;
+}
+
+.manual-accordion-summary::-webkit-details-marker {
+  display: none;
+}
+
+.manual-accordion-summary::after {
+  content: '▾';
+  color: var(--muted);
+  transition: transform 0.2s ease;
+}
+
+.manual-accordion[open] .manual-accordion-summary::after {
+  transform: rotate(180deg);
+}
+
+.manual-controls-compact {
+  padding: 0 10px 10px;
+}
+
+.manual-grid-compact {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.manual-grid-compact .btn-manual {
+  padding: 7px 6px;
+  font-size: 10.5px;
+  width: 100%;
+  justify-content: center;
+}
+
+/* Backup & Compartilhamento de Regras */
+.backup-actions-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.btn-backup {
+  font-size: 11px;
+  padding: 8px 10px;
+}
+
+.backup-status {
+  display: block;
+  margin-top: 6px;
+  font-size: 10.5px;
+  color: var(--muted);
+}
+
+.backup-status.success {
+  color: var(--success);
+}
+
+.backup-status.error {
+  color: var(--danger);
+}
+
+.cr-when {
+  margin-top: 4px;
+}
+
+/* Indicador de qualidade da captura do BO (Quality Gate) */
+.capture-quality-bar {
+  margin-top: 6px;
+  margin-bottom: 6px;
+  padding: 4px 8px;
+  border-radius: 6px;
+  font-size: 10px;
+  font-weight: 700;
+  border: 1px solid var(--border);
+  background: var(--card-bg);
+  color: var(--text-dim);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.capture-quality-bar.complete {
+  background: var(--success-soft-bg);
+  border-color: var(--success-soft-border);
+  color: var(--success-soft-text);
+}
+
+.capture-quality-bar.partial {
+  background: var(--warning-bg);
+  border-color: var(--warning-border);
+  color: var(--warning);
+}
+
+.capture-quality-bar.invalid {
+  background: var(--danger-bg);
+  border-color: var(--danger-border);
+  color: var(--danger);
+}
+
+.capture-retry-row {
+  margin-top: 6px;
+}
+
+.btn-retry-summary {
+  width: 100%;
+  font-size: 11px;
+  padding: 7px 10px;
+  border-color: var(--accent);
+  color: var(--text);
+}
+
+/* Destaques em negrito no resumo do BO */
+.analysis-resumo strong {
+  font-weight: 700;
+  color: var(--text);
+}
+
+/* Botão dedicado de Encaminhamento Externo */
+.external-forward-row {
+  margin-top: 8px;
+}
+
+.btn-external-forward {
+  width: 100%;
+  font-size: 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--warning-border);
+  background: var(--warning-bg);
+  color: var(--warning);
+  font-weight: 700;
+}
+
+.btn-external-forward:hover:not(:disabled) {
+  border-color: var(--accent);
+  filter: brightness(1.05);
+}
+
+.btn-external-forward.ready {
+  background: var(--cta-bg);
+  color: var(--cta-text);
+  border: var(--cta-border);
+  box-shadow: 0 0 0 2px var(--accent-glow);
+}
+
+/* Botão e área recolhível do Resumo do BO */
+.resumo-collapsible-body.collapsed {
+  display: none !important;
+}
+
+/* Chips rápidos de Delegacias Externas (fluxo principal) */
+.external-units-picker {
+  margin: 6px 0 8px;
+  padding: 8px;
+  border-radius: 8px;
+  background: var(--inline-phase-bg);
+  border: 1px solid var(--inline-phase-border);
+}
+
+.external-units-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-bottom: 6px;
+}
+
+.external-units-title {
+  font-size: 10.5px;
+  font-weight: 700;
+  color: var(--text-dim);
+}
+
+.external-units-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 5px;
+}
+
+.ext-unit-chip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  padding: 6px 8px;
+  border-radius: 7px;
+  border: 1px solid var(--card-border);
+  background: var(--card-bg);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 10.5px;
+  font-weight: 600;
+  cursor: pointer;
+  text-align: left;
+  transition: all 0.15s ease;
+  min-width: 0;
+}
+
+.ext-unit-chip:hover {
+  border-color: var(--accent);
+  background: var(--surface-elevated);
+}
+
+.ext-unit-chip.selected {
+  background: var(--cta-bg);
+  color: var(--cta-text);
+  border: var(--cta-border);
+  box-shadow: 0 0 0 1px var(--accent-glow);
+}
+
+.ext-unit-chip-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ext-unit-ai-badge {
+  flex-shrink: 0;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 8.5px;
+  font-weight: 700;
+  padding: 1px 4px;
+  border-radius: 4px;
+  background: var(--ws-badge-bg);
+  color: var(--ws-badge-text);
+  border: 1px solid var(--ws-badge-border);
+}
+
+.ext-unit-chip.selected .ext-unit-ai-badge {
+  background: rgba(255, 255, 255, 0.22);
+  color: inherit;
+  border-color: transparent;
+}
+
+/* Cadastro de Delegacias Externas em REGRAS */
+.ext-unit-item {
+  position: relative;
+  background: var(--card-bg);
+  border: 1px solid var(--card-border);
+  border-radius: 9px;
+  padding: 8px 10px;
+  margin-bottom: 8px;
+}
+
+.ext-unit-row {
+  display: grid;
+  grid-template-columns: 1fr 92px;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.ext-unit-field label {
+  display: block;
+  font-size: 9.5px;
+  font-weight: 700;
+  color: var(--text-dim);
+  margin-bottom: 3px;
+}
+
+.ext-unit-field input {
+  width: 100%;
+  padding: 6px 8px;
+  border-radius: 6px;
+  border: 1px solid var(--input-border);
+  background: var(--input-bg);
+  color: var(--input-text);
+  font-size: 11px;
+}
+
+.ext-unit-field input:focus {
+  outline: none;
+  background: var(--input-focus-bg);
+  border-color: var(--input-focus-border);
+  box-shadow: 0 0 0 2px var(--input-focus-ring);
+}

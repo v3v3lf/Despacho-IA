@@ -8,43 +8,104 @@ if (window.__sispInjected) {
 } else {
   window.__sispInjected = true;
 
-// ---- AUTO-DETECÇÃO DO RELATO INDIVIDUAL COM MARKITDOWN ----
-// A cada 2 segundos (por 30 seg), verifica se este frame contém "Relato Individual:"
-// Se encontrar, salva o texto bruto e o Markdown estruturado no chrome.storage para o popup consumir.
-(function autoDetectRelato() {
-  var checks = 0;
-  var maxChecks = 15; // 15 * 2s = 30 segundos
-  var interval = setInterval(function() {
-    checks++;
-    if (checks > maxChecks) { clearInterval(interval); return; }
-    try {
-      var bodyText = document.body ? (document.body.innerText || document.body.textContent || '') : '';
-      if (/relato\s+individual/i.test(bodyText)) {
-        var mdText = '';
-        try {
-          if (typeof MarkItDownEngine !== 'undefined') {
-            var engine = new MarkItDownEngine();
-            var rawMd = engine.convert(document.body);
-            if (typeof MarkItDownCleaner !== 'undefined') {
-              mdText = MarkItDownCleaner.sanitize(rawMd, { boNumber: '', fato: '' });
-            } else {
-              mdText = rawMd;
-            }
-          }
-        } catch(errMd) {
-          console.error('[BO Extension] Erro ao converter via MarkItDown:', errMd);
-        }
+// ---- AUTO-DETECÇÃO CONTÍNUA DO BO E RELATO INDIVIDUAL (MutationObserver) ----
+// Monitora continuamente mudanças na SPA Angular do SISP (com debounce de 600ms).
+// Ao detectar novo BO ou novo Relato Individual, atualiza o cache e notifica o popup.
+(function observeRelatoChanges() {
+  var lastFingerprint = '';
+  var lastBoNumber = '';
+  var debounceTimer = null;
 
-        chrome.storage.local.set({
-          _sispRelatoText: bodyText,
-          _sispRelatoMarkdown: mdText,
-          _sispRelatoTimestamp: Date.now()
-        });
-        console.log('[BO Extension] Relato Individual DETECTADO (' + bodyText.length + ' chars, MD: ' + mdText.length + ' chars). Salvo no storage.');
-        clearInterval(interval);
+  function buildFingerprint(boNum, text) {
+    var norm = (text || '').replace(/\s+/g, ' ').trim();
+    return (boNum || '') + '|' + norm.length + '|' + norm.slice(0, 120) + '|' + norm.slice(-80);
+  }
+
+  function extractBoNumberLocal(text) {
+    if (window.DespachosCatalog && typeof window.DespachosCatalog.extractBoNumberFromText === 'function') {
+      return window.DespachosCatalog.extractBoNumberFromText(text);
+    }
+    var m = (text || '').match(/(?:boletim\s+de\s+ocorr[êe]ncia|b\.?o\.?|registro)[:\s#º°nN]*([0-9]{4,6}[\.\/][0-9]{4}[\.\/][0-9]{4,8}|[0-9]{1,8}[\/\-][0-9]{4}(?:-(?:BO|BOCOP|TC|[A-Z]+))?)/i);
+    return (m && m[1]) ? m[1].trim() : '';
+  }
+
+  function scanFrameForBo() {
+    try {
+      if (!document.body) return;
+      var bodyText = document.body.innerText || document.body.textContent || '';
+      if (!bodyText || bodyText.length < 150) return;
+      if (isPortalShellText(bodyText)) return;
+      var hasTargetMarker = /relato\s+individual|hist[óo]rico\s+(?:da\s+ocorr[êe]ncia|dos\s+fatos)|fatos?\s+comunicados?/i.test(bodyText);
+      if (!hasTargetMarker) return;
+      if (!/relato\s+individual/i.test(bodyText) && bodyText.length < 250) return;
+
+      var boNumber = extractBoNumberLocal(bodyText);
+      var fp = buildFingerprint(boNumber, bodyText);
+      if (fp === lastFingerprint) return;
+
+      var isDifferentBo = !!(lastFingerprint && (boNumber !== lastBoNumber || fp !== lastFingerprint));
+      lastFingerprint = fp;
+      lastBoNumber = boNumber;
+
+      var mdText = '';
+      try {
+        if (typeof MarkItDownEngine !== 'undefined') {
+          var engine = new MarkItDownEngine();
+          var rawMd = engine.convert(document.body);
+          if (typeof MarkItDownCleaner !== 'undefined') {
+            mdText = MarkItDownCleaner.sanitize(rawMd, { boNumber: boNumber || '', fato: '' });
+          } else {
+            mdText = rawMd;
+          }
+        }
+      } catch (errMd) {
+        console.error('[BO Extension] Erro ao converter via MarkItDown:', errMd);
       }
-    } catch(e) {}
-  }, 2000);
+
+      var hasDecidir = (window.DespachosCatalog && typeof window.DespachosCatalog.hasDecidirPosteriormenteNoBO === 'function')
+        ? window.DespachosCatalog.hasDecidirPosteriormenteNoBO(bodyText)
+        : false;
+
+      chrome.storage.local.set({
+        _sispRelatoText: bodyText,
+        _sispRelatoMarkdown: mdText,
+        _sispBoNumber: boNumber || '',
+        _sispRelatoTimestamp: Date.now()
+      });
+
+      if (isDifferentBo || boNumber) {
+        notify('BO_CHANGED', {
+          boNumber: boNumber || '',
+          hasRelato: true,
+          hasDecidirPosteriormente: hasDecidir
+        });
+      }
+      console.log('[BO Extension] Relato Individual DETECTADO (' + bodyText.length + ' chars, BO: ' + (boNumber || 'N/D') + ', MD: ' + mdText.length + ' chars).');
+    } catch (e) {}
+  }
+
+  function scheduleScan() {
+    if (debounceTimer) clearTimeout(debounceTimer);
+    debounceTimer = setTimeout(scanFrameForBo, 600);
+  }
+
+  function startObserver() {
+    if (!document.body) {
+      setTimeout(startObserver, 250);
+      return;
+    }
+    scanFrameForBo();
+    setTimeout(scanFrameForBo, 1200);
+    setTimeout(scanFrameForBo, 3000);
+    var observer = new MutationObserver(scheduleScan);
+    observer.observe(document.body, {
+      childList: true,
+      subtree: true,
+      characterData: true
+    });
+  }
+
+  startObserver();
 })();
 
 // ============================
@@ -117,110 +178,12 @@ function frameType() {
 }
 
 // ============================
-// DESPACHOS
+// DESPACHOS (fonte única: src/despachos_catalog.js)
 // ============================
-var DESPACHOS = {
-  fato_atipico: 'O Boletim de Ocorrência narra FATO ATÍPICO. Segundo entendimento do próprio STF, a instauração regular de procedimento investigativo depende necessariamente de "base empírica para tanto idônea e indicação plausível do fato delituoso a ser apurado", o que inexiste no caso em questão.(STF – Primeira Turma – Inq 3847 AgR/GO - Rel. Min. Dias Toffoli – j. em 07.04.2015 – Dje 108 de 05.06.2015 / STF – Primeira Turma – Pet 7354 AgR/DF - Rel. Min. Dias Toffoli – j. em 06.03.2018 – Dje 102 de 24.05.2018) Com efeito, a vedação legal ao poder investigativo em situações dessa natureza decorre, ainda, de eventuais ilações no campo penal por abuso de autoridade (arts. 27 e 30 da Lei n. 13.869/2019).',
-  vitima_nao_representar: 'Conforme consta no Boletim de Ocorrência, a vítima não deseja exercer o direito de representação ou queixa contra o autor. Segundo entendimento do próprio STF, a instauração regular de procedimento investigativo depende necessariamente de "base empírica para tanto idônea e indicação plausível do fato delituoso a ser apurado", o que inexiste no caso em questão.(STF – Primeira Turma – Inq 3847 AgR/GO - Rel. Min. Dias Toffoli – j. em 07.04.2015 – Dje 108 de 05.06.2015 / STF – Primeira Turma – Pet 7354 AgR/DF - Rel. Min. Dias Toffoli – j. em 06.03.2018 – Dje 102 de 24.05.2018) Com efeito, a vedação legal ao poder investigativo em situações dessa natureza decorre, ainda, de eventuais ilações no campo penal por abuso de autoridade (arts. 27 e 30 da Lei n. 13.869/2019).',
-  pericia: 'Requisite-se para Polícia Científica exame pericial no objeto ou local dos fatos mencionado no BO, e solicite-se o envio do laudo pericial a esta Delegacia, depois retorne para este signatário para nova apreciação.',
-  dp_om_atribuicao: 'Exmo. (a) Senhor (a) Delegado (a),\nCumprimentando-o (a) cordialmente, encaminho o Boletim de Ocorrência a Vossa Excelência para ciência e providências que achar cabíveis.\nNa oportunidade, renovo protestos de elevada estima e distinta consideração.\nRespeitosamente,',
-  decidir_posteriormente: `VISTOS (Decidir posteriormente).\nAGUARDE-SE A MANIFESTAÇÃO DA VÍTIMA no prazo decadencial, conforme a cientificação constante no Boletim de Ocorrência, em que a vítima deseja decidir posteriormente sobre o direito de representação ou queixa, estando ciente de que o prazo para oferecer a representação ou a queixa é de 06 (seis) meses, contados da data do fato ou da data em que vier a saber quem é o autor do fato. Pois, nos termos do artigo 5º do CPP: "§ 4º O inquérito, nos crimes em que a ação pública depender de representação, não poderá sem ela ser iniciado; e,\n§ 5º Nos crimes de ação privada, a autoridade policial somente poderá proceder a inquérito a requerimento de quem tenha qualidade para intentá-la."`,
-  investigacao: `Efetuar a VERIFICAÇÃO PRELIMINAR DAS INFORMAÇÕES do presente Boletim de Ocorrência para a identificação do(s) autor(es), de acordo com as informações trazidas, nos termos do artigo 5º, parágrafo 3º do CPP. Caso pelas diligências investigatórias realizadas não seja possível identificar o(s) autor(es), aguarde-se outro elemento de informação caracterizador da autoria do delito, não necessitando realizar nova tramitação, em face da carência de substrato fático criminal razoável à indicação da autoria delitiva. Por oportuno, não custa lembrar que, segundo entendimento do próprio STF, a instauração regular de procedimento investigativo depende necessariamente de "base empírica para tanto idônea e indicação plausível do fato delituoso a ser apurado" (STF – Primeira Turma – Inq 3847 AgR/GO - Rel. Min. Dias Toffoli – j. em 07.04.2015 – Dje 108 de 05.06.2015 / STF – Primeira Turma – Pet 7354 AgR/DF - Rel. Min. Dias Toffoli – j. em 06.03.2018 – Dje 102 de 24.05.2018), o que inexiste no caso em questão.`,
-  estelionato: `Intime-se a vítima para prestar declarações preliminares, e obrigatoriamente apresentar: a) comprovantes das transações financeiras (PIX, boletos, extratos com dados do recebedor); b) prints de conversas, telefones, perfis ou anúncios do fraudador; e c) dados de contratos ou entrega de mercadorias (se houver). Com o não comparecimento da vítima, certifique-se no SISP e sem tramitação.`,
-  estelionato_insignificancia: `Vistos,
-Trata-se de notícia-crime registrada mediante Boletim de Ocorrência que noticia, em tese, a suposta prática do delito de estelionato (art. 171 do Código Penal).
-Constata-se dos autos que o prejuízo econômico suportado pela vítima/vantagem ilícita auferida reveste-se de valor inexpressivo, sendo o fato despido de violência física, grave ameaça ou periculosidade social, impondo-se a análise da incidência do princípio da insignificância (crime de bagatela) à luz da Nota Técnica nº 007/2026/CAAPJ/ASJUR/DGPC da Polícia Civil do Estado de Santa Catarina.
-I. DA EXCLUSÃO DA TIPICIDADE MATERIAL PELO PRINCÍPIO DA INSIGNIFICÂNCIA
-Segundo a teoria tripartite do delito, a infração penal compõe-se analiticamente de fato típico, ilícito e culpável, sendo o primeiro substrato constituído por conduta, resultado, nexo causal e tipicidade. A tipicidade compreende as dimensões formal (juízo de subsunção entre o fato e o modelo abstrato da lei) e material (efetiva lesão ou perigo concreto de lesão ao bem jurídico tutelado).
-O princípio da insignificância, como vetor de política criminal (Claus Roxin), opera como causa supralegal de exclusão da tipicidade material por meio de interpretação restritiva do tipo penal, tornando a conduta formalmente típica em irrelevante penal, ante a ausência de lesão ou de perigo relevante de lesão ao bem jurídico albergado diante da inexpressividade do comportamento praticado (STF, HC 104.787/RJ, Rel. Min. Ayres Britto; Carlos Vico Mañas; Eugenio Raúl Zaffaroni; Pierpaolo Cruz Bottini).
-II. DOS REQUISITOS OBJETIVOS E CRITÉRIOS DE INCIDÊNCIA (STF E STJ)
-Conforme fixado pelo Supremo Tribunal Federal (HC 84.412/SP, Rel. Min. Celso de Mello), o reconhecimento da insignificância reclama a presença cumulativa dos seguintes requisitos objetivos:
-a) mínima ofensividade da conduta do agente;
-b) nenhuma periculosidade social da ação;
-c) reduzidíssimo grau de reprovabilidade do comportamento;
-d) inexpressividade da lesão jurídica provocada.
-No plano dos crimes patrimoniais, o Superior Tribunal de Justiça (STJ) adota a diretriz geral de que o valor da res/prejuízo não ultrapasse 10% (dez por cento) do salário-mínimo vigente à época dos fatos (STJ, AgRg no REsp 1.992.226/RS), admitindo-se a flexibilização do parâmetro para patamares em torno de 30% (trinta por cento) do salário-mínimo conforme as peculiaridades do caso concreto (STJ, 5ª Turma, AgRg no HC 965.993/SP, Rel. Min. Maria Marluce Caldas, j. 13.05.2026), evidenciando o caráter relativo do critério estritamente econômico.
-III. DA APLICAÇÃO AO DELITO DE ESTELIONATO (ART. 171 DO CÓDIGO PENAL)
-O Superior Tribunal de Justiça admite a aplicação do princípio da insignificância ao crime de estelionato (art. 171, caput, do CP), inclusive reconhecendo a atipicidade material em casos com prejuízo de até 14,72% do salário-mínimo mesmo em se tratando de agente com reincidência específica, quando as circunstâncias do caso recomendem a medida (STJ, 6ª Turma, AREsp 2.847.740/SC, Rel. Min. Otávio de Almeida Toledo, j. 11.06.2025).
-Outrossim, no estelionato eletrônico (art. 171, § 2º-A, do CP) e no estelionato contra vulneráveis (art. 171, § 4º, do CP), prevalece a diretriz das Cortes Superiores de que eventuais qualificadoras, reincidência ou concurso de pessoas não são óbices intransponíveis e automáticos à incidência da bagatela na ausência de especial censurabilidade, privilegiando-se o Direito Penal do Fato em detrimento do Direito Penal do Autor (STF, HC 188.494 AgR/SP; STF, HC 245.089 AgR/MG; STJ, AgRg no HC 834.558/GO; STJ, AgRg no AREsp 3.181.994/RJ).
-Ressalva-se que a bagatela é inaplicável ao estelionato contra a Administração Pública (art. 171, § 3º, do CP; Súmula 599 do STJ), previdenciário e ao recebimento fraudulento de auxílio emergencial ou seguro-desemprego, admitida exceção apenas em hipóteses de mínimo desvalor da ação e valor ínfimo (STJ, RHC 153.480/CP).
-IV. DO PODER-DEVER DA AUTORIDADE POLICIAL DE CONTROLE DA TIPICIDADE MATERIAL
-A instauração de inquérito policial e a lavratura de auto de prisão em flagrante reclamam suporte empírico idôneo de fato aparentemente típico, ilícito, culpável e punível (justa causa / juízo de possibilidade investigativa - art. 3º-B, IX, do CPP; fundada suspeita - art. 304, § 1º, do CPP).
-A Autoridade Policial, como primeiro agente estatal juridicamente qualificado a analisar os fatos e filtro democrático e garantista do sistema penal (art. 2º da Lei Federal nº 12.830/2013 e art. 26 da Lei Federal nº 14.735/2023 - Lei Orgânica Nacional das Polícias Civis), possui a autonomia e o dever funcional de exercer o controle técnico-jurídico sobre a tipicidade formal e material da conduta (Alexandre Morais da Rosa, Salah Khaled Jr., André Nicolitt, Cleber Masson, Guilherme de Souza Nucci, Guilherme Merolli, Leonardo Marcondes Machado, Nereu Giacomolli).
-A constatação de atipicidade material em sede policial não configura arquivamento de inquérito policial (vedado pelo art. 17 do CPP), mas juízo prévio e fundamentado de não instauração de procedimento ou de não formalização de prisão em flagrante por ausência de justa causa investigativa. Ademais, a Resolução nº 279/2023 do CNMP dispensa comunicação individualizada prévia ao Ministério Público nessas hipóteses, ressalvado o pleno exercício do controle externo ordinário por amostragem e inspeções.
-V. DISPOSITIVO E DETERMINAÇÕES
-Ante o exposto, com fundamento na Nota Técnica nº 007/2026/CAAPJ/ASJUR/DGPC e nos precedentes jurisprudenciais do STF e STJ:
-1. RECONHEÇO A ATIPICIDADE MATERIAL da conduta em razão da incidência do PRINCÍPIO DA INSIGNIFICÂNCIA, ante a manifesta inexpressividade da lesão patrimonial e a ausência de relevância penal da conduta;
-2. Por conseguinte, DEIXO DE INSTAURAR INQUÉRITO POLICIAL / DEIXO DE RATIFICAR OU LAVRAR AUTO DE PRISÃO EM FLAGRANTE por ausência de justa causa investigativa (art. 3º-B, IX, do CPP);
-3. Proceda-se ao registro e baixa do presente Boletim de Ocorrência no sistema policial (SISP), com as devidas anotações no campo de deliberação da Autoridade Policial;
-4. Caso discorde do indeferimento da persecução criminal, poderá interpor recurso administrativo ao Chefe de Polícia, a teor do art. 5º, § 2º, do Código de Processo Penal, ou demandar a reparação civil cabível perante o Juízo Cível competente.`,
-  queixa: `Conforme o princípio da Celeridade e informalidade do JEC: Fazer contato com a vítima via aplicativo para alertar a vítima que terá que contratar um advogado para propor no juizado especial a queixa-crime em seis meses. Posteriormente, anexar no SISP, sem tramitação, a captura de tela para a vítima, ou certidão.`,
-  jec_incondicionada: `Conforme o princípio da Celeridade e informalidade do JEC: Fazer contato com o AUTOR e informar que: Tem o direito de permanecer calado e se quer exercer esse direito; Pode fazer a gravação em vídeo ou áudio de seu depoimento e enviar via Whatsapp, ou Pode disponibilizar link para o AUTOR prestar declaração, ou Pode fazer o comparecimento pessoal na Delegacia, Posteriormente anexar no SISP o depoimento, o vídeo ou o áudio (com sua transcrição) e/ou demais informações e tramitar ao cartório de TC.`,
-  jec_condicionada: `Conforme o princípio da Celeridade e informalidade do JEC:
-1) Intimar a vítima para comparecer na delegacia para prestar termo de declaração preliminar e alertar a vítima que ela deverá comparecer no juizado especial todas as vezes que for intimada, caso não queira representar, anexar no SISP esta informação e marcar como resolvido sem necessidade de tramitação.
-2) Caso a vítima não renuncie o direito de representação:
-2.1) Fazer contato com o AUTOR e informar que:
-a) Tem o direito de permanecer calado e se quer exercer esse direito;
-b) Pode fazer a gravação em vídeo ou áudio de seu depoimento e enviar via Whatsapp, ou
-c) Pode disponibilizar link para o AUTOR prestar declaração, ou
-d) Pode fazer o comparecimento pessoal na Delegacia,
-3) Posteriormente anexar no SISP o depoimento, o vídeo ou o áudio (com sua transcrição) e/ou demais informações e tramitar ao cartório de TC.`,
-  oitivas_preliminares: `Intime-se a vítima para prestar termo de declaração preliminar e juntar documentos (laudos) comprobatórios e maiores informações sobre os fatos, depois retorne para ulterior deliberação.`,
-  desacordo_comercial: `O STJ tem diversas decisões que tratam do tema. Entre os principais entendimentos, destaca-se: Ausência de dolo caracterizando desacordo comercial: "A mera inadimplência contratual não configura o delito de estelionato, pois exige-se a demonstração do dolo antecedente, ou seja, a intenção de enganar a vítima no momento da celebração do contrato." (HC 455.252/SP, Rel. Min. Nefi Cordeiro, 6ª Turma, julgado em 10/04/2018) Simulação ou fraude no contrato pode configurar estelionato: "Quando demonstrou que o agente celebrou contrato com o objetivo de, desde o início, não cumprir as obrigações pactuadas, valendo-se de planos para induzir a vítima em erro, caracterizando-se o delito de estelionato." (AgRg no AREsp 168.091/RS, Rel. Min. Maria Thereza de Assis Moura, 6ª Turma, julgada em 19/03/2019) Requisitos para caracterização do estelionato: "É indispensável a demonstração de que o agente empregou fraude ou ardil, com dolo antecedente, para obter vantagem ilícita em prejuízo da vítima. A ausência desses elementos remete ao conflito à seara cível." (AgRg no REsp 1.829.943/SP, Rel. Min. Reynaldo Soares da Fonseca, 5ª Turma, julgado em 09/03/2019).\n\nNo caso em tela, não ficou caracterizado o dolo antecedente do suposto autor, afastando o delito de estelionato. Trata-se, portanto, de conflito a ser dirimido no âmbito cível e fatos desta natureza devem ser registrados como "atípicos".\n\nAssim, a pretensão da vítima reputa-se não plausível, conforme exposto acima, e caso não concorde com o indeferimento de instauração de inquérito policial é possível recurso para o chefe de Polícia, conforme o disposto no art. 5º, § 2º, do CPP (Do despacho que indeferir o requerimento de abertura de inquérito caberá recurso para o chefe de Polícia).`,
-  fraude: `Intimar a vítima para comparecer na delegacia para prestar termo de declaração preliminar e juntar os documentos comprobatórios, caso não compareça anexar no SISP esta informação e marcar como resolvido sem necessidade de tramitação. Deixar consignado na intimação que a vítima deverá:\nTrazer documentos que contenham o nome do banco, número da agência (cidade e bairro) e conta corrente do GOLPISTA na qual foi realizado o DEPÓSITO, ou esclarecer que não houve transferência (art. 70, §4, CPP -domicílio da vítima) e juntar o documento comprobatório;\nO documento que contenha o nome do banco, número da agência(cidade e bairro) da VÍTIMA no caso de FURTO de valores da CONTA (ag. da vítima);\nOu documentos para demonstrar o local onde foi efetuada a compra fraudulenta do produto, bairro, cidade e estado em que o autor foi beneficiado com a COMPRA utilizando-se de CARTÃO CLONADO (local da compra no estabelecimento comercial) e juntar o documento comprobatório;\nOu documentos que contenham o nome do banco, número da agência(cidade e bairro) e conta corrente de onde ocorreu o SAQUE de valor com uso de CARTÃO CLONADO (local onde ocorreu o saque fraudulento);\nPara a vítima informar onde foi o local em que ocorreu a ENTREGA DA MERCADORIA (retirada do produto) e juntar o documento comprobatório;`,
-  estelionato_atribuicao: `Exmo. (a) Senhor (a) Delegado (a),\nCumprimentando-o (a) cordialmente, encaminho o Boletim de Ocorrência de estelionato a Vossa Excelência para ciência e providências que achar cabíveis, nos termos do CPP, art. 70, § 4º Nos crimes previstos no art. 171 do Decreto-Lei nº 2.848, de 7 de dezembro de 1940 (Código Penal), quando praticados mediante depósito, mediante emissão de cheques sem suficiente provisão de fundos em poder do sacado ou com o pagamento frustrado ou mediante transferência de valores, a competência será definida pelo local do domicílio da vítima, e, em caso de pluralidade de vítimas, a competência firmar-se-á pela prevenção.`,
-  conflito_visitacao: `Trata-se de CONFLITO RELATIVO AO DIREITO DE VISITAÇÃO DOS FILHOS MENORES DE IDADE, QUE DEVERÁ SER DIRIMIDO EM ÂMBITO CÍVEL, desta forma, não configura delito de desobediência o descumprimento de acordo judicial de visitação dos filhos, vez que é pacífico na doutrina e jurisprudência que tal infração penal não se caracteriza quando a lei comina sanções civis e/ou administrativas para o descumprimento de uma determinação legal. Nesse sentido, inclusive, é a jurisprudência do STJ: PENAL. CRIME DE DESOBEDIÊNCIA. DETERMINAÇÃO JUDICIAL ASSEGURADA POR MULTA DIÁRIA DE NATUREZA CIVIL (ASTREINTES). ATIPICIDADE DA CONDUTA. Para a configuração do delito de desobediência, salvo se a lei ressalvar expressamente a possibilidade de cumulação da sanção de natureza civil ou administrativa com a de natureza penal, não basta apenas o não cumprimento de ordem legal, sendo indispensável que, além de legal a ordem, não haja sanção determinada em lei específica no caso de descumprimento. (Precedentes). Habeas corpus concedido, ratificando os termos da liminar anteriormente concedida. (STJ, HC nº 22721/SP, Rel. Min. Félix Fischer, 5ª Turma, 27.05.03) Trata-se, portanto, de conflito a ser dirimido no âmbito cível e fatos desta natureza devem ser registrados como "atípicos".\n\nAssim, a pretensão da vítima reputa-se não plausível, conforme exposto acima, e caso não concorde com o indeferimento de instauração de inquérito policial é possível recurso para o chefe de Polícia, conforme o disposto no art. 5º, § 2º, do CPP (Do despacho que indeferir o requerimento de abertura de inquérito caberá recurso para o chefe de Polícia).`,
-  devolucao_veiculo: `1 - Verificar onde o veículo se encontra;\n2 - Fazer contato com o proprietário, caso este veículo não tenha sido entregue:\n3 - Analisar os documentos pessoais de propriedade do automóvel;\n4 - Caso esteja regular a documentação, proceder a realização do termo de entrega do veículo, inserindo no SISP;\n5 - Inserir os documentos (termo de entrega e documentos pessoais do proprietário e do veículo) no sistema para baixa no Detrannet/BIN;\n6 - Após as providências acima, encaminhar o BO de recuperação para Delegacia em que foi registrado o furto do veículo.`,
-  cnh_sem_perigo: `Trata-se de fato atípico, já que não se enquadra ao art 309 (Dirigir sem Habilitação ou com Direito Cassado, gerando perigo de dano), pois não gerou perigo de dano conforme descrito no relato.`,
-  instaurar_ip: `Em razão dos elementos constantes no BO instaurar IP`,
-  oitivas_preliminares_testemunha: `Intime-se a(s) testemunha(s) para prestar termo de declaração preliminar para maiores informações sobre os fatos. Juntar documentos ou laudos, se houver, depois retorne para ulterior deliberação.`,
-  imagens: `Favor solicitar as imagens do local dos fatos, para esclarecimentos das circunstâncias em que ocorreu o evento.`,
-  aguardar_outro_elemento: `Aguarde-se OUTRO ELEMENTO DE INFORMAÇÃO caracterizador de algum delito.
-Por ora, impossível estabelecer, quanto à vertente notícia-crime, alguma linha investigativa concreta e condizente com níveis mínimos de eficácia a serem exigidos modernamente para a válida (e racional) instauração de qualquer procedimento oficial de persecução criminal.
-Sublinhe-se, in casu, o teor da declaração da vítima é no sentido da absoluta carência de substrato fático criminal razoável à indicação de materialidade e eventual autoria delitiva.
-Por oportuno, não custa lembrar que, segundo entendimento do próprio STF, a instauração regular de procedimento investigativo depende necessariamente de "base empírica para tanto idônea e indicação plausível do fato delituoso a ser apurado" (STF – Primeira Turma – Inq 3847 AgR/GO - Rel. Min. Dias Toffoli – j. em 07.04.2015 – Dje 108 de 05.06.2015 / STF – Primeira Turma – Pet 7354 AgR/DF - Rel. Min. Dias Toffoli – j. em 06.03.2018 – Dje 102 de 24.05.2018), o que inexiste no caso em questão.
-Com efeito, a vedação legal ao poder investigativo em situações dessa natureza decorre, ainda, de eventuais ilações no campo penal por abuso de autoridade (arts. 27 e 30 da Lei n. 13.869/2019). 
-Assim, a pretensão da vítima reputa-se não plausível, conforme exposto acima, e caso não concorde com o indeferimento de instauração de inquérito policial é possível recurso para o chefe de Polícia, conforme o disposto no art. 5º, § 2º, do CPP (Do despacho que indeferir o requerimento de abertura de inquérito caberá recurso para o chefe de Polícia).`,
-  rel_invest_sem_autoria: `CONFORME RELATÓRIO DE INVESTIGAÇÃO, não foi possível identificar o autor do fato.
-Em que pese diligências prévias, em anexo, realizadas com o fito de angariar elementos mínimos à instauração de procedimento formal de apuração (inquérito policial) que não se apresentasse natimorto, sob o viés jurídico-penal e investigativo operacional, ausentes na espécie condições necessárias para tanto. Por ora, impossível estabelecer, quanto à vertente notícia-crime, alguma linha investigativa concreta e condizente com níveis mínimos de eficácia a serem exigidos modernamente para a válida (e racional) instauração de qualquer procedimento oficial de persecução criminal.
-Sublinhe-se, in casu, conforme o teor do relatório de investigação, todas as diligências cabíveis foram adotadas, não sendo possível identificar o autor do fato, assim, no sentido da absoluta carência de substrato fático criminal razoável à indicação da autoria delitiva. Por oportuno, não custa lembrar que, segundo entendimento do próprio STF, a instauração regular de procedimento investigativo depende necessariamente de "base empírica para tanto idônea e indicação plausível do fato delituoso a ser apurado" (STF – Primeira Turma – Inq 3847 AgR/GO - Rel. Min. Dias Toffoli – j. em 07.04.2015 – Dje 108 de 05.06.2015 / STF – Primeira Turma – Pet 7354 AgR/DF - Rel. Min. Dias Toffoli – j. em 06.03.2018 – Dje 102 de 24.05.2018), o que inexiste no caso em questão.
-Com efeito, a vedação legal ao poder investigativo em situações dessa natureza decorre, ainda, de eventuais ilações no campo penal por abuso de autoridade (arts. 27 e 30 da Lei n. 13.869/2019).
-Assim, a pretensão da vítima reputa-se não plausível, conforme exposto acima, e caso não concorde com o indeferimento de instauração de inquérito policial é possível recurso para o chefe de Polícia, conforme o disposto no art. 5º, § 2º, do CPP (Do despacho que indeferir o requerimento de abertura de inquérito caberá recurso para o chefe de Polícia).
-Ante todo o exposto, arquive-se, por ora, a vertente notícia-crime, de forma que, havendo novos dados informativos, retorne para providências ulteriores, ou esta autoridade policial poderá proceder a novas pesquisas, se de outras provas tiver notícia.`,
-};
-
-var DETECTION_KEYWORDS = {
-  fato_atipico: ['fato atipico', 'fato atípico', 'acidente de trânsito (apenas danos materiais)', 'acidente de transito (apenas danos materiais)'],
-  vitima_nao_representar: ['vitima nao quer representar', 'vítima não quer representar', 'não exercer o direito de representação', 'não deseja representar'],
-  pericia: ['pericia', 'perícia'],
-  dp_om_atribuicao: ['dp om atribuicao', 'dp com atribuicao', 'dp com atribuição', 'dp om atribuição'],
-  decidir_posteriormente: ['decidir posteriormente', 'deseja decidir posteriormente'],
-  estelionato: ['estelionato'],
-  estelionato_insignificancia: ['estelionato insignificancia', 'estelionato insignificância', 'estelionato bagatela', 'estelionato - insignificancia', 'estelionato - insignificância', 'estelionato valor inexpressivo'],
-  queixa: ['calunia', 'calúnia', 'difamacao', 'difamação', 'injuria', 'injúria', 'exercicio arbitrario das proprias razoes', 'exercício arbitrário das próprias razões', 'dano', 'fraude a execucao', 'fraude à execução', 'alteracao de limites', 'alteração de limites', 'esbulho possessorio', 'esbulho possessório', 'introducao ou abandono de animais em propriedade alheia', 'introdução ou abandono de animais em propriedade alheia'],
-  jec_incondicionada: ['vias de fato', 'perturbacao do sossego', 'desobediencia', 'resistencia', 'desacato', 'fuga do local do acidente', 'violacao da suspensao', 'dirigir sem habilitacao', 'entregar veiculo a pessoa nao habilitada', 'trafegar em velocidade incompativel', 'fraude processual no transito'],
-  jec_condicionada: ['ameaca', 'ameaça', 'perseguicao', 'outras fraudes', 'omissao de socorro', 'lesao corporal leve', 'lesão corporal leve', 'lesao corporal culposa', 'lesão corporal culposa', 'violacao do segredo profissional', 'violação do segredo profissional', 'invasao de dispositivo informatico', 'invasão de dispositivo informático', 'furto de coisa comum', 'perigo de contagio venereo', 'perigo de contágio venéreo', 'violacao de correspondencia', 'violação de correspondência'],
-  oitivas_preliminares: ['apropriacao indebita', 'falsidade documental', 'racismo'],
-  investigacao: ['furto', 'roubo'],
-  desacordo_comercial: ['desacordo comercial'],
-  fraude: ['fraude'],
-  conflito_visitacao: ['visitação', 'visita', 'conflito de visitação'],
-  devolucao_veiculo: ['devolução de veículo', 'veículo'],
-  estelionato_atribuicao: ['estelionato atribuição', 'estelionato atribuicao', 'estelionato competência', 'estelionato competencia'],
-  cnh_sem_perigo: ['309', 'sem habilitação', 'sem perigo de dano'],
-  instaurar_ip: [],
-  oitivas_preliminares_testemunha: ['suicídio', 'suicidio'],
-  imagens: [],
-  aguardar_outro_elemento: ['outro elemento', 'aguarde-se outro elemento', 'caracterizador de algum delito', 'carência de substrato fático'],
-  rel_invest_sem_autoria: ['relatorio de investigacao', 'relatório de investigação', 'não foi possível identificar o autor', 'sem autoria']
-};
-
-var DETECTION_PRIORITY = [
-  'fato_atipico', 'vitima_nao_representar', 'pericia', 'dp_om_atribuicao',
-  'decidir_posteriormente', 'estelionato_insignificancia', 'estelionato', 'queixa',
-  'jec_incondicionada', 'jec_condicionada', 'oitivas_preliminares', 'investigacao',
-  'desacordo_comercial', 'fraude', 'estelionato_atribuicao', 'conflito_visitacao', 'devolucao_veiculo', 'cnh_sem_perigo', 'instaurar_ip', 'oitivas_preliminares_testemunha', 'imagens', 'aguardar_outro_elemento', 'rel_invest_sem_autoria'
-];
+var _catalog = (typeof window !== 'undefined' && window.DespachosCatalog) ? window.DespachosCatalog : null;
+var DESPACHOS = _catalog ? _catalog.getDespachosMap() : {};
+var DETECTION_KEYWORDS = _catalog ? _catalog.DETECTION_KEYWORDS : {};
+var DETECTION_PRIORITY = _catalog ? _catalog.DETECTION_PRIORITY : [];
 
 // ============================
 // UTILS
@@ -296,12 +259,65 @@ function analyzeBO() {
 }
 
 function hasDecidirPosteriormenteNoBO(texto) {
+  if (_catalog && typeof _catalog.hasDecidirPosteriormenteNoBO === 'function') {
+    return _catalog.hasDecidirPosteriormenteNoBO(texto);
+  }
   if (!texto || typeof texto !== 'string') return false;
   var norm = texto.normalize('NFC').replace(/\s+/g, ' ');
   var idxOutras = norm.search(/outras\s+informa[cç][oõ]es\s*:?/i);
   if (idxOutras === -1) return false;
   var trecho = norm.slice(idxOutras);
   return /deseja\s+decidir\s+posteriormente\s+sobre\s+o\s+direito\s+de\s+representa[cç][aã]o\s+ou\s+queixa[\s\S]{0,350}?autor\s+do\s+fato\.?/i.test(trecho);
+}
+
+function extractBoNumber(texto) {
+  if (_catalog && typeof _catalog.extractBoNumberFromText === 'function') {
+    return _catalog.extractBoNumberFromText(texto);
+  }
+  return '';
+}
+
+function isOverlayLoading() {
+  try {
+    var loader = document.querySelector('.ngx-overlay');
+    if (loader) {
+      var st = window.getComputedStyle ? window.getComputedStyle(loader) : null;
+      var visible = loader.style.opacity !== '0' && loader.style.display !== 'none' &&
+        (!st || (st.display !== 'none' && st.visibility !== 'hidden' && st.opacity !== '0'));
+      if (visible && (loader.offsetParent !== null || (loader.getBoundingClientRect && loader.getBoundingClientRect().height > 0))) {
+        return true;
+      }
+    }
+    var txt = (document.body ? (document.body.innerText || '') : '').trim();
+    if (txt.length < 450 && /\baguarde\.{2,}/i.test(txt) && !/relato\s+individual|fatos?\s+comunicados?/i.test(txt)) {
+      return true;
+    }
+  } catch (e) {}
+  return false;
+}
+
+function isPortalShellText(text) {
+  if (typeof MarkItDownCleaner !== 'undefined' && typeof MarkItDownCleaner.isPortalShellOnly === 'function') {
+    return MarkItDownCleaner.isPortalShellOnly(text);
+  }
+  var t = (text || '').toLowerCase();
+  if (!t.trim()) return true;
+  var hasBoMarkers = /relato\s+individual|fatos?\s+comunicados?|hist[óo]rico\s+(?:da\s+ocorr[êe]ncia|dos\s+fatos)|encaminhamento\s+interno/i.test(t);
+  if (hasBoMarkers) return false;
+  return /sess[aã]o\s+do\s+sisp|sess[aã]o\s+oauth|usu[aá]rios\s+on-?line|ciasc|\/portal\//i.test(t);
+}
+
+async function waitForOverlayGone(timeout) {
+  timeout = timeout || 3500;
+  var elapsed = 0;
+  while (elapsed < timeout) {
+    var loader = document.querySelector('.ngx-overlay');
+    var gone = !loader || loader.style.opacity === '0' || loader.style.display === 'none' || !loader.offsetParent;
+    if (gone && elapsed >= 300) return true;
+    await sleep(150);
+    elapsed += 150;
+  }
+  return true;
 }
 
 // ============================
@@ -329,16 +345,27 @@ function debugDOM() {
 // ============================
 // WAIT FOR ELEMENT / ANGULAR
 // ============================
+async function waitUntilOverlayClears(timeout, initialGraceMs) {
+  timeout = timeout || 6000;
+  initialGraceMs = initialGraceMs || 0;
+  if (initialGraceMs > 0) await sleep(initialGraceMs);
+  var elapsed = 0;
+  while (elapsed < timeout) {
+    if (!isOverlayLoading()) return true;
+    await sleep(150);
+    elapsed += 150;
+  }
+  return !isOverlayLoading();
+}
+
 async function waitForAngular(selector, timeout) {
   timeout = timeout || 12000;
-  // Se o seletor já existe e está acessível, retorna imediatamente
-  if (document.querySelector(selector)) return true;
+  // Só retorna imediatamente se o seletor existe E nenhum overlay/loading está ativo
+  if (!isOverlayLoading() && document.querySelector(selector)) return true;
 
   var elapsed = 0;
   while (elapsed < timeout) {
-    var loader = document.querySelector('.ngx-overlay');
-    var loaderGone = !loader || loader.style.opacity === '0' || loader.style.display === 'none' || !loader.offsetParent;
-    if (loaderGone && document.querySelector(selector)) return true;
+    if (!isOverlayLoading() && document.querySelector(selector)) return true;
     await sleep(200);
     elapsed += 200;
   }
@@ -360,182 +387,372 @@ function isBoRow(tr) {
   return false;
 }
 
-async function step1_clickFirstBO() {
-  // Instead of early exit, we wait to see if this frame BECOMES a list frame
-  log('Iniciando Passo 1 no frame ' + frameType() + '...', 'info');
+function isElementActiveTab(el) {
+  if (!el) return false;
+  var candidates = [el];
+  var ancestor = el.closest && el.closest('button, a, label, mat-tab-label, .mat-tab-label, li');
+  if (ancestor && ancestor !== el) candidates.push(ancestor);
 
-  // Wait up to 3 seconds for it to look like a list
-  var isList = false;
-  for (var i = 0; i < 15; i++) {
-    if (isListFrame()) { isList = true; break; }
-    await sleep(200);
+  for (var i = 0; i < candidates.length; i++) {
+    var c = candidates[i];
+    if (!c) continue;
+    if (c.getAttribute) {
+      if (c.getAttribute('aria-selected') === 'true' || c.getAttribute('aria-pressed') === 'true') {
+        return true;
+      }
+      var forId = c.getAttribute('for');
+      if (forId) {
+        var linked = document.getElementById(forId);
+        if (linked && linked.checked) return true;
+      }
+    }
+    var cls = c.classList;
+    if (cls && (cls.contains('active') || cls.contains('selected') || cls.contains('mat-tab-label-active'))) {
+      return true;
+    }
+    if (c.querySelector && c.querySelector('input[type="radio"]:checked, input[type="checkbox"]:checked')) {
+      return true;
+    }
+  }
+  return false;
+}
+
+function findBestBoRowTarget() {
+  var tbodies = Array.from(document.querySelectorAll('table tbody, tbody'));
+  // Prioriza tbodies visíveis
+  tbodies.sort(function (a, b) {
+    return (isVisibleElement(b) ? 1 : 0) - (isVisibleElement(a) ? 1 : 0);
+  });
+
+  // 1. Linha de BO validada em tbody (preferindo visível)
+  for (var ti = 0; ti < tbodies.length; ti++) {
+    var tb = tbodies[ti];
+    var rows = Array.from(tb.querySelectorAll('tr'));
+    rows.sort(function (a, b) {
+      return (isVisibleElement(b) ? 1 : 0) - (isVisibleElement(a) ? 1 : 0);
+    });
+    for (var r = 0; r < rows.length; r++) {
+      if (isBoRow(rows[r])) {
+        var cells = rows[r].querySelectorAll('td');
+        return {
+          row: rows[r],
+          target: cells[2] || cells[1] || cells[0] || rows[r],
+          validated: true
+        };
+      }
+    }
   }
 
-  if (!isList) {
-    if (document.body.innerText.length < 100) {
-      log('Frame vazio ou não carregado. Ignorando clique.', 'warning');
+  // 2. Primeira linha visível não-vazia em tbody visível
+  for (var t2 = 0; t2 < tbodies.length; t2++) {
+    if (!isVisibleElement(tbodies[t2])) continue;
+    var visRows = Array.from(tbodies[t2].querySelectorAll('tr')).filter(isVisibleElement);
+    for (var vr = 0; vr < visRows.length; vr++) {
+      var vc = visRows[vr].querySelectorAll('td');
+      if (vc.length > 0 && (visRows[vr].textContent || '').trim().length > 0) {
+        return {
+          row: visRows[vr],
+          target: vc[2] || vc[1] || vc[0],
+          validated: false
+        };
+      }
     }
+  }
+
+  // 3. Fallback: primeira linha não-vazia em qualquer tbody
+  for (var t3 = 0; t3 < tbodies.length; t3++) {
+    var anyRows = Array.from(tbodies[t3].querySelectorAll('tr'));
+    for (var ar = 0; ar < anyRows.length; ar++) {
+      var ac = anyRows[ar].querySelectorAll('td');
+      if (ac.length > 0 && (anyRows[ar].textContent || '').trim().length > 0) {
+        return {
+          row: anyRows[ar],
+          target: ac[2] || ac[1] || ac[0],
+          validated: false
+        };
+      }
+    }
+  }
+
+  // 4. Fallback: td com numero de BO
+  var tds = document.querySelectorAll('td');
+  for (var t = 0; t < tds.length; t++) {
+    if (/\d{4,}\/\d{4}-(BO|BOCOP)/i.test((tds[t].textContent || '').trim())) {
+      var pRow = tds[t].closest('tr') || tds[t];
+      var pCells = pRow.querySelectorAll ? pRow.querySelectorAll('td') : [];
+      return {
+        row: pRow,
+        target: pCells[2] || pCells[1] || tds[t],
+        validated: true,
+        fromTdFallback: true
+      };
+    }
+  }
+
+  return null;
+}
+
+function isActionableButton(el) {
+  if (!el || !isVisibleElement(el)) return false;
+  if (el.disabled) return false;
+  if (el.getAttribute && el.getAttribute('aria-disabled') === 'true') return false;
+  if (el.classList && el.classList.contains('disabled')) return false;
+  return true;
+}
+
+function findVisibleResumoButton() {
+  var candidates = Array.from(document.querySelectorAll('button, a'));
+  return candidates.find(function (el) {
+    if (!isActionableButton(el)) return false;
+    var txt = (el.textContent || el.value || '').trim().toLowerCase();
+    var title = (el.getAttribute && el.getAttribute('title') || '').trim().toLowerCase();
+    var aria = (el.getAttribute && el.getAttribute('aria-label') || '').trim().toLowerCase();
+    return txt.includes('resumo') || title.includes('resumo') || aria.includes('resumo');
+  }) || null;
+}
+
+async function step1_clickFirstBO() {
+  if (window.isRunningStep1) {
+    log('Passo 1 já em execução neste frame — ignorando duplicata.', 'info');
     return;
   }
+  window.isRunningStep1 = true;
 
-  log('Frame lista confirmado. Aguardando BOs aparecerem...', 'info');
+  try {
+    log('Iniciando Passo 1 no frame ' + frameType() + '...', 'info');
 
-  await waitForAngular('table tbody tr, tbody tr, [class*="pendente"]', 12000);
-  await sleep(400);
-
-  // Clicar em "Pendentes" (Prioriza o visível para suportar ambas as abas: Recebidos e Registros)
-  var allEls = Array.from(document.querySelectorAll('button, a, label, span, mat-tab-label, .mat-tab-label-content'));
-  var pendentesBtn = null;
-  
-  log('Buscando botão "Pendentes" entre ' + allEls.length + ' elementos...', 'info');
-
-  // Tenta encontrar o botão EXATO e VISÍVEL primeiro
-  for (var i = 0; i < allEls.length; i++) {
-    var txt = allEls[i].textContent.trim().toLowerCase();
-    if ((txt === 'pendentes' || txt === 'pendente') && isVisibleElement(allEls[i])) {
-      pendentesBtn = allEls[i];
-      log('Botão "Pendentes" visível encontrado.', 'info');
-      break;
+    // Wait up to 4 seconds for this frame to look like a list
+    var isList = false;
+    for (var i = 0; i < 20; i++) {
+      if (isListFrame()) { isList = true; break; }
+      await sleep(200);
     }
-  }
 
-  // Se não achou exato visível, tenta qualquer um que contenha o texto e seja visível
-  if (!pendentesBtn) {
-    for (var i2 = 0; i2 < allEls.length; i2++) {
-      var txt2 = allEls[i2].textContent.toLowerCase();
-      if (txt2.includes('pendente') && isVisibleElement(allEls[i2])) {
-        pendentesBtn = allEls[i2];
-        log('Botão contendo "pendente" visível encontrado.', 'info');
+    if (!isList) {
+      if (document.body && document.body.innerText.length < 100) {
+        log('Frame vazio ou não carregado. Ignorando clique.', 'warning');
+      }
+      return;
+    }
+
+    log('Frame lista confirmado. Aguardando BOs aparecerem...', 'info');
+
+    await waitUntilOverlayClears(6000);
+    await waitForAngular('table tbody tr, tbody tr, [class*="pendente"]', 12000);
+
+    // Localiza botão/aba "Pendentes" (prioriza exato e visível)
+    var allEls = Array.from(document.querySelectorAll('button, a, label, span, mat-tab-label, .mat-tab-label-content'));
+    var pendentesBtn = null;
+
+    log('Buscando botão "Pendentes" entre ' + allEls.length + ' elementos...', 'info');
+
+    for (var p1 = 0; p1 < allEls.length; p1++) {
+      var txt = (allEls[p1].textContent || '').trim().toLowerCase();
+      if ((txt === 'pendentes' || txt === 'pendente') && isVisibleElement(allEls[p1])) {
+        pendentesBtn = allEls[p1];
+        log('Botão "Pendentes" visível encontrado.', 'info');
         break;
       }
     }
-  }
 
-  // Fallback se nada visível for encontrado: pega o primeiro do DOM (comportamento antigo)
-  if (!pendentesBtn) {
-    log('Nenhum botão "Pendentes" visível. Tentando fallback no DOM...', 'warning');
-    for (var i3 = 0; i3 < allEls.length; i3++) {
-      var txt3 = allEls[i3].textContent.trim().toLowerCase();
-      if (txt3 === 'pendentes' || txt3 === 'pendente') { 
-        pendentesBtn = allEls[i3]; 
-        log('Botão "Pendentes" encontrado via fallback (pode não estar visível).', 'warning');
-        break; 
+    if (!pendentesBtn) {
+      for (var p2 = 0; p2 < allEls.length; p2++) {
+        var txt2 = (allEls[p2].textContent || '').toLowerCase();
+        if (txt2.includes('pendente') && isVisibleElement(allEls[p2])) {
+          pendentesBtn = allEls[p2];
+          log('Botão contendo "pendente" visível encontrado.', 'info');
+          break;
+        }
       }
     }
-  }
 
-  if (pendentesBtn) {
-    log('Clicando em "Pendentes"...', 'info');
-    fastClick(pendentesBtn);
-    // Tenta clicar no pai label ou mat-tab se for um radio/aba escondida
-    var par = pendentesBtn.closest('label') || pendentesBtn.closest('mat-tab-label') || pendentesBtn.closest('.mat-tab-label');
-    if (par && par !== pendentesBtn) fastClick(par);
-    
-    await waitForAngular('tbody tr', 8000);
-    await sleep(600);
-  } else {
-    log('Botão "Pendentes" não localizado. Verifique se a aba de Despachos está aberta.', 'warning');
-  }
-
-  // Encontrar primeira linha de BO
-  var tbody = document.querySelector('table tbody') || document.querySelector('tbody');
-  if (tbody) {
-    var rows = tbody.querySelectorAll('tr');
-    log('Linhas no tbody: ' + rows.length, 'info');
-    for (var r = 0; r < rows.length; r++) {
-      if (r < 5) log('Verificando linha ' + r + ': ' + rows[r].textContent.trim().substring(0, 60), 'info');
-      if (isBoRow(rows[r])) {
-        var cells = rows[r].querySelectorAll('td');
-        var clickTarget = cells[2] || cells[1] || cells[0] || rows[r];
-        fastClick(clickTarget);
-        log('Linha de BO identificada e clicada: "' + rows[r].textContent.trim().substring(0, 80) + '"', 'success');
-        notify('STEP_DONE', { step: 1 });
-        return;
+    if (!pendentesBtn) {
+      log('Nenhum botão "Pendentes" visível. Tentando fallback no DOM...', 'warning');
+      for (var p3 = 0; p3 < allEls.length; p3++) {
+        var txt3 = (allEls[p3].textContent || '').trim().toLowerCase();
+        if (txt3 === 'pendentes' || txt3 === 'pendente') {
+          pendentesBtn = allEls[p3];
+          log('Botão "Pendentes" encontrado via fallback (pode não estar visível).', 'warning');
+          break;
+        }
       }
     }
-    // Sem validar, pegar a primeira linha com conteudo
-    if (rows.length > 0) {
-      var c = rows[0].querySelectorAll('td');
-      if (c.length > 0) {
-        fastClick(c[2] || c[1] || c[0]);
-        log('Clicou primeira linha do tbody (sem validacao)', 'warning');
-        notify('STEP_DONE', { step: 1 });
-        return;
-      }
-    }
-  }
 
-  // Fallback: td com numero de BO
-  var tds = document.querySelectorAll('td');
-  for (var t = 0; t < tds.length; t++) {
-    if (/\d{4,}\/\d{4}-(BO|BOCOP)/i.test(tds[t].textContent.trim())) {
-      var pRow = tds[t].closest('tr') || tds[t];
-      var pCells = pRow.querySelectorAll ? pRow.querySelectorAll('td') : [];
-      fastClick(pCells[2] || pCells[1] || tds[t]);
-      log('Clicou via td com numero BO', 'success');
+    if (pendentesBtn) {
+      var clickEl = (pendentesBtn.closest && pendentesBtn.closest('button, a, label, mat-tab-label, .mat-tab-label')) || pendentesBtn;
+      var alreadyHasBoRow = !!findBestBoRowTarget();
+      var alreadyActive = isElementActiveTab(clickEl) || isElementActiveTab(pendentesBtn);
+
+      if (alreadyActive && alreadyHasBoRow) {
+        log('Aba "Pendentes" já ativa com BOs visíveis.', 'info');
+      } else {
+        log('Clicando em "Pendentes"...', 'info');
+        fastClick(clickEl);
+        await waitUntilOverlayClears(10000, 200);
+
+        // Aguarda até 4s para linhas de BO estabilizarem sem overlay
+        var waitElapsed = 0;
+        while (waitElapsed < 4000) {
+          if (!isOverlayLoading() && findBestBoRowTarget()) break;
+          await sleep(200);
+          waitElapsed += 200;
+        }
+      }
+    } else {
+      log('Botão "Pendentes" não localizado. Verifique se a aba de Despachos está aberta.', 'warning');
+    }
+
+    await waitUntilOverlayClears(5000);
+
+    var hit = findBestBoRowTarget();
+    if (hit && hit.target) {
+      try { hit.target.scrollIntoView({ block: 'nearest' }); } catch (e) {}
+
+      var prevUrl = window.location.href;
+      var prevWasForm = isFormFrame();
+      var prevRowCls = hit.row && hit.row.className ? hit.row.className : '';
+
+      fastClick(hit.target);
+      await sleep(250);
+      if (isOverlayLoading()) {
+        await waitUntilOverlayClears(6000);
+      }
+
+      var rowRemoved = !hit.row || !document.body || !document.body.contains(hit.row);
+      var rowClassChanged = !!(hit.row && (hit.row.className || '') !== prevRowCls);
+      var transitioned = (!prevWasForm && isFormFrame()) ||
+        !!findVisibleResumoButton() ||
+        window.location.href !== prevUrl ||
+        rowRemoved ||
+        rowClassChanged;
+
+      if (!transitioned && hit.row) {
+        var rowCells = hit.row.querySelectorAll ? hit.row.querySelectorAll('td') : [];
+        var secondaryTarget = (hit.row.querySelector && hit.row.querySelector('a, button')) || rowCells[1] || hit.row;
+        log('Primeiro clique pode ter apenas focado a tabela — tentando alvo secundário na linha...', 'info');
+        fastClick(secondaryTarget);
+        await sleep(250);
+        await waitUntilOverlayClears(5000);
+      }
+
+      var rowPreview = hit.row ? (hit.row.textContent || '').trim().substring(0, 80) : '';
+      if (hit.fromTdFallback) {
+        log('Clicou via td com numero BO', 'success');
+      } else if (hit.validated) {
+        log('Linha de BO identificada e clicada: "' + rowPreview + '"', 'success');
+      } else {
+        log('Clicou primeira linha do tbody (sem validacao): "' + rowPreview + '"', 'warning');
+      }
       notify('STEP_DONE', { step: 1 });
       return;
     }
-  }
 
-  debugDOM();
-  notify('STEP_ERROR', { step: 1, msg: 'Tabela nao renderizada. tr=' + document.querySelectorAll('tr').length });
+    debugDOM();
+    notify('STEP_ERROR', { step: 1, msg: 'Tabela nao renderizada. tr=' + document.querySelectorAll('tr').length });
+  } finally {
+    window.isRunningStep1 = false;
+  }
 }
 
 // ============================
 // STEP 2 - Abrir BO (frame da lista): clicar em "Resumo" (sup. direito)
 // ============================
 async function step2_openBO() {
-  // Wait to see if this is the right place
-  await sleep(100);
-  if (!isListFrame() && !isFormFrame()) return;
-
-  log('Passo 2: Tentando abrir resumo do BO...', 'info');
-
-  for (var w = 0; w < 20; w++) {
-    // Estrategia 1: botao com texto exato "Resumo"
-    var resumoBtn = findByText('button,a', 'Resumo');
-    if (resumoBtn) {
-      fastClick(resumoBtn);
-      log('Botao "Resumo" clicado ✓', 'success');
-      notify('STEP_DONE', { step: 2 });
-      return;
-    }
-
-    // Estrategia 2: botao/link com icone de lista (fa-list, fa-bars, fa-th-list)
-    var iconBtns = Array.from(document.querySelectorAll('button,a')).filter(function (el) {
-      return el.innerHTML.includes('fa-list') || el.innerHTML.includes('fa-th-list') ||
-        el.innerHTML.includes('fa-bars') || el.innerHTML.includes('list') ||
-        el.innerHTML.includes('fa-align-justify') || el.innerHTML.includes('fa-navicon') ||
-        (el.title && el.title.toLowerCase().includes('resumo'));
-    });
-    if (iconBtns.length > 0) {
-      fastClick(iconBtns[0]);
-      log('Botao Resumo (icone lista) clicado ✓', 'success');
-      notify('STEP_DONE', { step: 2 });
-      return;
-    }
-
-    // Estrategia 3: qualquer botao no canto superior direito da pagina
-    var allBtns = Array.from(document.querySelectorAll('button,a')).filter(function (el) {
-      var r = el.getBoundingClientRect();
-      return r.width > 0 && r.right > (window.innerWidth * 0.6) && r.top < (window.innerHeight * 0.3);
-    });
-    if (allBtns.length > 0) {
-      log('Tentando botao sup. direito: cls="' + (allBtns[0].className || '').substring(0, 40) +
-        '" txt="' + allBtns[0].textContent.trim().substring(0, 20) + '"', 'info');
-      fastClick(allBtns[0]);
-      notify('STEP_DONE', { step: 2 });
-      return;
-    }
-
-    // Aguarda antes de tentar novamente
-    await sleep(200);
+  if (window.isRunningStep2) {
+    log('Passo 2 já em execução neste frame — ignorando duplicata.', 'info');
+    return;
   }
+  window.isRunningStep2 = true;
 
-  notify('STEP_ERROR', {
-    step: 2, msg: 'Botao "Resumo" nao encontrado após 4 segundos.'
-  });
+  try {
+    // Aguarda até 3s para o frame assumir perfil de lista ou formulário
+    var ready = false;
+    for (var f = 0; f < 15; f++) {
+      if (isListFrame() || isFormFrame()) { ready = true; break; }
+      await sleep(200);
+    }
+    if (!ready) return;
+
+    // Se o Relato Individual já estiver visível e sem loading, não precisa clicar em "Resumo"
+    var bodyTxt = '';
+    try { bodyTxt = document.body ? (document.body.innerText || '') : ''; } catch (e) {}
+    if (!isOverlayLoading() && bodyTxt && !isPortalShellText(bodyTxt) && /relato\s+individual/i.test(bodyTxt)) {
+      log('Resumo/Relato já aberto neste frame ✓', 'success');
+      notify('STEP_DONE', { step: 2 });
+      return;
+    }
+
+    log('Passo 2: Tentando abrir resumo do BO...', 'info');
+
+    for (var w = 0; w < 25; w++) {
+      if (isOverlayLoading()) {
+        await sleep(200);
+        continue;
+      }
+
+      // Estratégia 1 (todas as iterações): botão/link visível e habilitado com texto/title/aria-label "Resumo"
+      var resumoBtn = findVisibleResumoButton();
+      if (resumoBtn) {
+        fastClick(resumoBtn);
+        log('Botao "Resumo" clicado ✓', 'success');
+        await sleep(300);
+        await waitUntilOverlayClears(3500);
+        notify('STEP_DONE', { step: 2 });
+        return;
+      }
+
+      // Estratégia 2 (apenas após ~600ms dando prioridade à Estratégia 1): ícone explícito de lista
+      if (w >= 3) {
+        var iconBtns = Array.from(document.querySelectorAll('button, a')).filter(function (el) {
+          if (!isActionableButton(el)) return false;
+          var hasIconClass = !!el.querySelector('.fa-list, .fa-th-list, .fa-bars, .fa-align-justify, .fa-navicon');
+          if (hasIconClass) return true;
+          var matIcon = el.querySelector('mat-icon');
+          if (matIcon) {
+            var iconName = (matIcon.textContent || '').trim().toLowerCase();
+            if (iconName === 'list' || iconName === 'format_list_bulleted' || iconName === 'description' || iconName === 'summarize') {
+              return true;
+            }
+          }
+          return false;
+        });
+        if (iconBtns.length > 0) {
+          fastClick(iconBtns[0]);
+          log('Botao Resumo (icone lista) clicado ✓', 'success');
+          await sleep(300);
+          await waitUntilOverlayClears(3500);
+          notify('STEP_DONE', { step: 2 });
+          return;
+        }
+      }
+
+      // Estratégia 3 (apenas após 3s e somente no frame FORM): botão visível no canto superior direito
+      if (w >= 15 && isFormFrame()) {
+        var topRightBtns = Array.from(document.querySelectorAll('button, a')).filter(function (el) {
+          if (!isActionableButton(el)) return false;
+          var r = el.getBoundingClientRect();
+          return r.width > 0 && r.right > (window.innerWidth * 0.6) && r.top < (window.innerHeight * 0.3);
+        });
+        if (topRightBtns.length > 0) {
+          log('Tentando botao sup. direito: cls="' + (topRightBtns[0].className || '').substring(0, 40) +
+            '" txt="' + (topRightBtns[0].textContent || '').trim().substring(0, 20) + '"', 'info');
+          fastClick(topRightBtns[0]);
+          await sleep(300);
+          await waitUntilOverlayClears(3500);
+          notify('STEP_DONE', { step: 2 });
+          return;
+        }
+      }
+
+      await sleep(200);
+    }
+
+    notify('STEP_ERROR', {
+      step: 2, msg: 'Botao "Resumo" nao encontrado após 5 segundos.'
+    });
+  } finally {
+    window.isRunningStep2 = false;
+  }
 }
 
 // ============================
@@ -789,17 +1006,30 @@ function step3_analyze() {
 
   // Junta tudo e remove duplicatas de linhas
   var combined = allTexts.join('\n');
-  var hasDecidirPosteriormente = hasDecidirPosteriormenteNoBO(combined);
-  var textToSend = cleanBoText(combined);
-  
-  if (!isFormFrame() && (!textToSend || textToSend.length < 50)) return null;
 
-  log('Texto completo do BO coletado (' + textToSend.length + ' chars)', 'info');
+  // Nunca deixar a casca do portal (cabeçalho/menu/sessão/Aguarde...) responder como se fosse um BO
+  if (isPortalShellText(combined)) return null;
+
+  var hasRelato = /relato\s+individual|hist[óo]rico\s+(?:dos\s+fatos|da\s+ocorr[êe]ncia)|narrativa\s+dos\s+fatos|descri[çc][ãa]o\s+dos\s+fatos/i.test(combined);
+  var hasBoContent = hasRelato || /fatos?\s+comunicados?|dados\s+gerais\s+do\s+registro|envolvidos\s+no\s+fato/i.test(combined);
+  var loading = isOverlayLoading();
+
+  if (!isFormFrame() && !hasBoContent) return null;
+
+  var hasDecidirPosteriormente = hasDecidirPosteriormenteNoBO(combined);
+  var boNumber = extractBoNumber(combined);
+  var textToSend = cleanBoText(combined);
+
+  log('Texto do BO coletado (' + textToSend.length + ' chars, relato=' + hasRelato + ', loading=' + loading + (boNumber ? ', BO: ' + boNumber : '') + ')', 'info');
   return {
     ok: true,
     tipo: tipo,
     despacho: tipo ? DESPACHOS[tipo] : null,
     fatos: fatos.trim(),
+    boNumber: boNumber,
+    hasRelato: hasRelato,
+    hasBoContent: hasBoContent,
+    isLoading: loading,
     relato: textToSend.slice(0, 30000),
     hasDecidirPosteriormente: hasDecidirPosteriormente,
     frameType: frameType()
@@ -809,11 +1039,15 @@ function step3_analyze() {
 // ============================
 // STEP 4 - Inserir despacho (frame do formulario)
 // ============================
-async function step4_insertDespacho(despacho) {
+async function step4_insertDespacho(despacho, options) {
   if (!isFormFrame()) {
     log('Frame tipo=' + frameType() + ' — ignorando step4 (nao e FORM)', 'info');
     return;
   }
+
+  options = options || {};
+  var fluxo = options.fluxo === 'externo' ? 'externo' : 'interno';
+  var unitCode = fluxo === 'externo' ? String(options.unitCode || '').replace(/\D/g, '').trim() : '';
 
   if (window.isInsertingDespacho) {
     log('Já existe uma inserção de despacho em andamento. Ignorando múltiplos cliques.', 'warning');
@@ -822,60 +1056,78 @@ async function step4_insertDespacho(despacho) {
   window.isInsertingDespacho = true;
 
   try {
-    log('Passo 4: Inserindo despacho...', 'info');
-    await sleep(500);
+    log('Passo 4: Inserindo despacho (' + fluxo + (unitCode ? ', unidade ' + unitCode : '') + ')...', 'info');
+    await sleep(350);
 
     // PASSO 0: Fechar modais de relatorio abertos
     await fecharModaisRelatorio();
-    await sleep(300);
+    await sleep(250);
 
-    // PASSO 0.5: Garantir que o painel de encaminhamento esteja aberto
-    await tentarAbrirPainelEncaminhamento();
-    await sleep(400);
+    // PASSO 0.5: Garantir que o painel correto esteja aberto
+    if (fluxo === 'externo') {
+      await tentarAbrirPainelEncaminhamentoExterno();
+    } else {
+      await tentarAbrirPainelEncaminhamento();
+    }
+    await sleep(350);
 
     var editorEl = encontrarEditorDespacho();
+    var hasSelectUnitBtn = fluxo === 'externo' && !!encontrarBotaoSelecionarUnidade();
 
-    if (!editorEl) {
-      // PASSO 1: Encontrar o botao azul "+ Incluir" logo apos "Encaminhamento Interno / Outros Despachos"
-      var btnIncluir = encontrarBotaoIncluirEncaminhamento();
+    if (!editorEl && !hasSelectUnitBtn) {
+      // PASSO 1: Encontrar o botao "+ Incluir" da secao correta
+      var btnIncluir = (fluxo === 'externo')
+        ? encontrarBotaoIncluirExterno()
+        : encontrarBotaoIncluirEncaminhamento();
       if (!btnIncluir) {
-        log('Botao "+ Incluir" do Encaminhamento Interno nao encontrado', 'error');
-        // Diagnostico
+        var secaoNome = fluxo === 'externo' ? 'Encaminhamento Externo' : 'Encaminhamento Interno';
+        log('Botao "+ Incluir" do ' + secaoNome + ' nao encontrado', 'error');
         var diagHtml = (function () {
-          var idx = document.body.innerHTML.indexOf('Encaminhamento Interno');
-          if (idx < 0) return '(Encaminhamento Interno nao encontrado no HTML)';
+          var idx = document.body.innerHTML.indexOf('Encaminhamento');
+          if (idx < 0) return '(Encaminhamento nao encontrado no HTML)';
           return document.body.innerHTML.substring(Math.max(0, idx - 50), idx + 800).replace(/<[^>]*>/g, ' ');
         })();
         log('DIAG-HTML (texto): ' + diagHtml.substring(0, 500), 'error');
-        
-        notify('STEP_ERROR', { step: 4, msg: 'Botao "+ Incluir" nao encontrado. Verifique se o painel "Encaminhamento Interno" esta aberto.' });
+
+        notify('STEP_ERROR', { step: 4, msg: 'Botao "+ Incluir" nao encontrado. Verifique se o painel "' + secaoNome + '" esta aberto.' });
         return;
       }
 
       log('Botao "+ Incluir" encontrado: cls="' + (btnIncluir.className || '').substring(0, 40) +
         '" txt="' + btnIncluir.textContent.trim().substring(0, 30) + '"', 'info');
 
-      // PASSO 2: Clicar no botao e aguardar o formulario "Esclarecimento / Despacho" aparecer
+      // PASSO 2: Clicar no botao e aguardar o formulario aparecer
       btnIncluir.scrollIntoView({ block: 'center', behavior: 'auto' });
-      await sleep(200);
+      await sleep(150);
       btnIncluir.dispatchEvent(new MouseEvent('mouseenter', { bubbles: true, cancelable: true, view: window }));
       btnIncluir.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, view: window, button: 0 }));
       btnIncluir.click();
 
-      log('"+ Incluir" clicado — aguardando textarea "Esclarecimento / Despacho"...', 'info');
+      log('"+ Incluir" clicado — aguardando formulário...', 'info');
 
-      // Aguardar textarea ou modal (ate 8s)
+      // Aguardar textarea ou botão de unidade destinatária (ate 8s)
       for (var w = 0; w < 40; w++) {
         await sleep(200);
-        // Procurar primeiro por textarea com label "Esclarecimento / Despacho"
         editorEl = encontrarEditorDespacho();
-        if (editorEl) {
-          log('Textarea "Esclarecimento / Despacho" encontrada (' + ((w + 1) * 200) + 'ms)', 'success');
+        if (editorEl || (fluxo === 'externo' && encontrarBotaoSelecionarUnidade())) {
+          log('Formulário localizado (' + ((w + 1) * 200) + 'ms)', 'success');
           break;
         }
       }
     } else {
-      log('Textarea "Esclarecimento / Despacho" já estava aberta.', 'info');
+      log('Formulário de despacho já estava aberto.', 'info');
+    }
+
+    // PASSO 2.5 (Fluxo externo com unidade pré-cadastrada): selecionar unidade destinatária antes de inserir texto
+    if (fluxo === 'externo' && unitCode) {
+      var unitRes = await selecionarUnidadeDestinatariaExterna(unitCode);
+      if (!unitRes.ok) {
+        log('Falha ao selecionar unidade ' + unitCode + ': ' + unitRes.msg, 'error');
+        notify('STEP_ERROR', { step: 4, msg: unitRes.msg });
+        return;
+      }
+      await sleep(250);
+      editorEl = encontrarEditorDespacho();
     }
 
     if (!editorEl) {
@@ -892,8 +1144,8 @@ async function step4_insertDespacho(despacho) {
     // PASSO 3: Inserir o texto do despacho
     var ok = await insertInEditor(editorEl, despacho);
     if (ok) {
-      log('Despacho inserido com sucesso ✓', 'success');
-      notify('STEP_DONE', { step: 4 });
+      log('Despacho inserido com sucesso (' + fluxo + (unitCode ? ', unidade ' + unitCode : '') + ') ✓', 'success');
+      notify('STEP_DONE', { step: 4, fluxo: fluxo, unitSelected: !!unitCode, unitCode: unitCode });
     } else {
       log('Falha ao inserir no editor', 'error');
       notify('STEP_ERROR', { step: 4, msg: 'Falha ao inserir texto no editor' });
@@ -901,6 +1153,205 @@ async function step4_insertDespacho(despacho) {
   } finally {
     window.isInsertingDespacho = false;
   }
+}
+
+function encontrarBotaoSelecionarUnidade() {
+  var selectors = 'button, a.btn, a, input[type="button"], input[type="submit"], [role="button"]';
+  return Array.from(document.querySelectorAll(selectors)).find(function (el) {
+    if (!isVisibleElement(el)) return false;
+    var t = normalizarTextoControle(el);
+    return t.includes('selecionar unidade destinat') || (t.includes('unidade destinat') && t.includes('selecionar'));
+  }) || null;
+}
+
+function encontrarModalConsultarUnidades() {
+  var modais = Array.from(document.querySelectorAll(
+    '.modal.in, .modal.show, .modal[style*="display: block"], [role="dialog"], .modal-dialog, .modal-content'
+  )).filter(isVisibleElement);
+
+  for (var i = 0; i < modais.length; i++) {
+    var m = modais[i];
+    var txt = (m.textContent || '').toLowerCase();
+    if (txt.includes('consultar unidades') || (txt.includes('filtros') && txt.includes('consultar'))) {
+      return m;
+    }
+  }
+  return null;
+}
+
+function preencherInputNativo(inputEl, value) {
+  if (!inputEl) return;
+  inputEl.focus();
+  var setter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value');
+  if (setter && setter.set) {
+    setter.set.call(inputEl, value);
+  } else {
+    inputEl.value = value;
+  }
+  inputEl.dispatchEvent(new InputEvent('input', { bubbles: true, cancelable: true, data: value }));
+  inputEl.dispatchEvent(new Event('change', { bubbles: true }));
+  inputEl.dispatchEvent(new KeyboardEvent('keyup', { bubbles: true }));
+  inputEl.dispatchEvent(new Event('blur', { bubbles: true }));
+}
+
+async function selecionarUnidadeDestinatariaExterna(unitCode) {
+  var targetCode = String(unitCode || '').replace(/\D/g, '').trim();
+  if (!targetCode) {
+    return { ok: false, msg: 'Código da unidade destinatária inválido.' };
+  }
+
+  // Etapa A: Clicar em "Selecionar unidade destinatária"
+  log('Selecionando unidade destinatária (código ' + targetCode + ')...', 'info');
+  var btnSelect = null;
+  for (var aw = 0; aw < 27; aw++) {
+    btnSelect = encontrarBotaoSelecionarUnidade();
+    if (btnSelect) break;
+    await sleep(150);
+  }
+  if (!btnSelect) {
+    return { ok: false, msg: 'Botão "Selecionar unidade destinatária" não encontrado no SISP.' };
+  }
+  try { btnSelect.scrollIntoView({ block: 'center', behavior: 'auto' }); } catch (e) {}
+  await sleep(120);
+  fastClick(btnSelect);
+
+  // Etapa B: Aguardar modal "Consultar Unidades" abrir
+  var modal = null;
+  for (var bw = 0; bw < 30; bw++) {
+    modal = encontrarModalConsultarUnidades();
+    if (modal) break;
+    await sleep(150);
+  }
+  if (!modal) {
+    return { ok: false, msg: 'Modal "Consultar Unidades" não abriu após clicar em Selecionar unidade.' };
+  }
+
+  // Etapa C: Preencher campo "Código" e clicar em "Consultar"
+  var inputCodigo = modal.querySelector(
+    'input[placeholder*="Código" i], input[placeholder*="Codigo" i], input[name*="codigo" i], input[id*="codigo" i], input[type="number"]'
+  );
+  if (!inputCodigo) {
+    var allInputs = Array.from(modal.querySelectorAll('input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"])')).filter(isVisibleElement);
+    inputCodigo = allInputs[0] || null;
+  }
+  if (!inputCodigo) {
+    return { ok: false, msg: 'Campo "Código" não localizado no modal Consultar Unidades.' };
+  }
+
+  preencherInputNativo(inputCodigo, targetCode);
+  log('Código ' + targetCode + ' preenchido no filtro.', 'info');
+  await sleep(150);
+
+  var btnConsultar = Array.from(modal.querySelectorAll('button, a.btn, input[type="button"], input[type="submit"]')).find(function (el) {
+    return isVisibleElement(el) && normalizarTextoControle(el).includes('consultar');
+  });
+  if (!btnConsultar) {
+    return { ok: false, msg: 'Botão "Consultar" não localizado no modal Consultar Unidades.' };
+  }
+  fastClick(btnConsultar);
+  log('Botão "Consultar" clicado — aguardando resultado...', 'info');
+
+  // Etapa D: Aguardar linha EXATA do código na tabela e clicar no botão azul "+"
+  var matchedRow = null;
+  for (var dw = 0; dw < 40; dw++) {
+    await sleep(150);
+    var activeModal = encontrarModalConsultarUnidades() || modal;
+    var rows = Array.from(activeModal.querySelectorAll('table tbody tr'));
+    if (rows.length === 0) rows = Array.from(activeModal.querySelectorAll('table tr'));
+    matchedRow = rows.find(function (tr) {
+      var cells = tr.querySelectorAll('td');
+      if (cells.length === 0) return false;
+      var codeCell = (cells[0].textContent || '').replace(/\D/g, '').trim();
+      return codeCell === targetCode;
+    }) || null;
+    if (matchedRow) break;
+  }
+
+  if (!matchedRow) {
+    return { ok: false, msg: 'Unidade com código exato ' + targetCode + ' não encontrada na consulta.' };
+  }
+
+  var rowBtns = Array.from(matchedRow.querySelectorAll('button, a.btn, a')).filter(isVisibleElement);
+  var addBtn = rowBtns.find(function (b) {
+    var html = (b.innerHTML || '').toLowerCase();
+    var txt = (b.textContent || '').trim();
+    return html.includes('fa-plus') || html.includes('plus') || txt === '+';
+  }) || rowBtns.find(function (b) {
+    var cls = (b.className || '').toString().toLowerCase();
+    return cls.includes('btn-primary') || cls.includes('btn-info') || cls.includes('btn-success');
+  }) || rowBtns[rowBtns.length - 1] || null;
+
+  if (!addBtn) {
+    return { ok: false, msg: 'Botão azul "+" não encontrado na linha da unidade ' + targetCode + '.' };
+  }
+
+  fastClick(addBtn);
+  log('Botão "+" clicado para unidade ' + targetCode + ' ✓', 'success');
+
+  // Etapa E: Garantir fechamento do modal e confirmar seleção
+  await sleep(450);
+  var stillOpen = encontrarModalConsultarUnidades();
+  if (stillOpen) {
+    await fecharModalSelecionarUsuario(stillOpen);
+  }
+
+  for (var ew = 0; ew < 14; ew++) {
+    var bodyTxt = (document.body ? (document.body.innerText || '') : '').toLowerCase();
+    if (!bodyTxt.includes('nenhuma unidade destinat') || bodyTxt.includes(targetCode)) break;
+    await sleep(150);
+  }
+
+  log('Unidade destinatária ' + targetCode + ' selecionada ✓', 'success');
+  return { ok: true, unitCode: targetCode };
+}
+
+function encontrarBotaoIncluirExterno() {
+  var labelEl = encontrarLabelExterno();
+  if (!labelEl) return null;
+  log('Label externo encontrado: "' + labelEl.textContent.trim() + '"', 'info');
+  var container = labelEl;
+  for (var up = 0; up < 6; up++) {
+    if (!container.parentElement) break;
+    container = container.parentElement;
+    var cText = (container.textContent || '').toLowerCase();
+    // Evita subir demais e pegar "+ Incluir" de "Encaminhamento Interno" ou "Envio para conhecimento"
+    if (cText.includes('encaminhamento interno') || cText.includes('envio para conhecimento')) {
+      break;
+    }
+    var btnIncluir = Array.from(container.querySelectorAll('button, a.btn, a')).find(function (b) {
+      var r = b.getBoundingClientRect();
+      if (r.width === 0) return false;
+      var t = (b.textContent || '').trim().toLowerCase();
+      return (t.includes('incluir') || t.includes('novo')) && !t.includes('destinat');
+    });
+    if (btnIncluir) return btnIncluir;
+  }
+  return null;
+}
+
+async function tentarAbrirPainelEncaminhamentoExterno() {
+  var candidatos = Array.from(document.querySelectorAll(
+    'mat-expansion-panel-header, [role="button"], button, .panel-heading, .card-header, [data-toggle="collapse"], .accordion-button'
+  ));
+  for (var i = 0; i < candidatos.length; i++) {
+    var el = candidatos[i];
+    var t = (el.textContent || '').trim().toLowerCase();
+    if (!t.includes('encaminhamento externo')) continue;
+    var panel = el.closest('mat-expansion-panel') || el.closest('.panel') || el.closest('.card') || el.parentElement;
+    var isExpanded = el.getAttribute('aria-expanded') === 'true' ||
+      (panel && panel.classList.contains('mat-expanded')) ||
+      (panel && panel.classList.contains('in')) ||
+      (panel && panel.classList.contains('show'));
+    if (!isExpanded) {
+      log('Abrindo painel "Encaminhamento externo"...', 'info');
+      el.scrollIntoView({ block: 'center', behavior: 'auto' });
+      await sleep(150);
+      el.click();
+      await sleep(450);
+    }
+    return true;
+  }
+  return false;
 }
 
 // Encontra o botao azul "+ Incluir" logo apos o label "Encaminhamento Interno / Outros Despachos"
@@ -1533,7 +1984,17 @@ async function step5_incluirDestinatario(policial) {
     log('Botao destinatario: cls="' + (btn.className || '').substring(0, 40) + '" txt="' + btn.textContent.trim().substring(0, 30) + '"', 'info');
     fastClick(btn);
     log('Clicou "+ incluir destinatario" ✓', 'success');
-    await sleep(800);
+
+    // Aguardar modal de seleção de usuário abrir reativamente (até 4s)
+    for (var mw = 0; mw < 27; mw++) {
+      await sleep(150);
+      var hasModalTable = Array.from(document.querySelectorAll('.modal.in, .modal.show, .modal[style*="display: block"], [role="dialog"]'))
+        .some(function (m) {
+          var r = m.getBoundingClientRect();
+          return r.width > 0 && r.height > 0 && m.querySelector('table tbody tr, table tr');
+        });
+      if (hasModalTable) break;
+    }
 
     if (policial) {
       var sel = await selectPersonInModal(policial);
@@ -1714,9 +2175,21 @@ async function selectPersonInModal(name) {
       break;
     }
 
+    var firstRowBefore = '';
+    var rowsBefore = modalContainer.querySelectorAll('table tbody tr');
+    if (rowsBefore.length > 0) firstRowBefore = rowsBefore[0].textContent.trim();
+
     fastClick(next);
     log('Navegando para a página ' + nextPageNumber + ' para buscar o destinatário...', 'info');
-    await sleep(1200); // Aguardar o carregamento da nova página da lista
+
+    // Aguardar mudança real na primeira linha da tabela (até 3s)
+    for (var pw = 0; pw < 20; pw++) {
+      await sleep(150);
+      var rowsAfter = modalContainer.querySelectorAll('table tbody tr');
+      if (rowsAfter.length > 0 && rowsAfter[0].textContent.trim() !== firstRowBefore) {
+        break;
+      }
+    }
   }
   return false;
 }
@@ -1781,11 +2254,130 @@ async function fecharModalSelecionarUsuario(modalContainer) {
   }
 }
 
+function normalizarTextoControle(el) {
+  if (!el) return '';
+  var raw = (el.textContent || '') + ' ' + (el.value || '') + ' ' + (el.getAttribute && el.getAttribute('title') || '') + ' ' + (el.getAttribute && el.getAttribute('aria-label') || '');
+  return raw.replace(/\s+/g, ' ').trim().toLowerCase();
+}
+
+function isHeaderPainel(el) {
+  if (!el) return false;
+  var tag = (el.tagName || '').toLowerCase();
+  if (tag === 'mat-expansion-panel-header') return true;
+  var cls = (el.className || '').toString().toLowerCase();
+  return cls.includes('panel-heading') || cls.includes('card-header') || cls.includes('accordion-button');
+}
+
+function encontrarBotaoEncaminharExternamente() {
+  var selectors = 'button, a, input[type="button"], input[type="submit"], [role="button"]';
+  var todos = Array.from(document.querySelectorAll(selectors)).filter(function (el) {
+    return isVisibleElement(el) && !isHeaderPainel(el);
+  });
+
+  // Estratégia 1: correspondência exata/direta por "encaminhar externamente"
+  var exato = todos.find(function (el) {
+    var t = normalizarTextoControle(el);
+    return t.includes('encaminhar externamente');
+  });
+  if (exato) return exato;
+
+  // Estratégia 2: contém "encaminhar" e ("extern" ou não é seletor de unidade/destinatário/interno)
+  var porEncaminhar = todos.find(function (el) {
+    var t = normalizarTextoControle(el);
+    var isForbidden = t.includes('escolher') || t.includes('unidade') || t.includes('destinat') || t.includes('selecionar') || t.includes('interno') || t.includes('cancelar');
+    return t.includes('encaminhar') && (t.includes('extern') || !isForbidden);
+  });
+  if (porEncaminhar) return porEncaminhar;
+
+  // Estratégia 3: dentro do container de "Encaminhamento externo"
+  var labelExt = encontrarLabelExterno();
+  if (labelExt) {
+    var container = labelExt;
+    for (var up = 0; up < 8; up++) {
+      if (!container.parentElement) break;
+      container = container.parentElement;
+      var btnNaSecao = Array.from(container.querySelectorAll('button, a.btn, input[type="submit"], input[type="button"]')).find(function (el) {
+        if (!isVisibleElement(el) || isHeaderPainel(el)) return false;
+        var t = normalizarTextoControle(el);
+        var isAction = t.includes('encaminhar') || t.includes('enviar') || t.includes('salvar');
+        var isForbidden = t.includes('incluir') || t.includes('escolher') || t.includes('unidade') || t.includes('destinat') || t.includes('cancelar') || t.includes('fechar');
+        return isAction && !isForbidden;
+      });
+      if (btnNaSecao) return btnNaSecao;
+    }
+  }
+
+  return null;
+}
+
+async function confirmarPopoverEncaminhamentoExterno(timeoutMs) {
+  timeoutMs = timeoutMs || 3000;
+  var elapsed = 0;
+  var interval = 150;
+
+  function isSimConfirmText(el) {
+    var txt = ((el.textContent || el.value || '')).replace(/[✓✔☑]/g, '').replace(/\s+/g, ' ').trim().toLowerCase();
+    return txt === 'sim' || txt === 'confirmar' || (txt.includes('sim') && txt.length <= 10);
+  }
+
+  while (elapsed < timeoutMs) {
+    // Estratégia 1: popover / modal de confirmação visível
+    var containers = Array.from(document.querySelectorAll(
+      '.popover, mwl-confirmation-popover-window, .popover-content, .popover-body, .modal.in, .modal.show, [role="dialog"], [role="tooltip"], .swal2-container'
+    )).filter(isVisibleElement);
+
+    // Complementa com qualquer container visível contendo o texto da confirmação do SISP
+    if (containers.length === 0) {
+      containers = Array.from(document.querySelectorAll('div, section')).filter(function (el) {
+        if (!isVisibleElement(el) || el.children.length > 8) return false;
+        var t = (el.textContent || '').toLowerCase();
+        return (t.includes('transfere a responsabilidade') || t.includes('deseja continuar')) && t.length < 400;
+      });
+    }
+
+    for (var i = 0; i < containers.length; i++) {
+      var c = containers[i];
+      var btns = Array.from(c.querySelectorAll('button, a.btn')).filter(isVisibleElement);
+      var confirmBtn = btns.find(function (b) {
+        var cls = (b.className || '').toString().toLowerCase();
+        return isSimConfirmText(b) && (cls.includes('btn-danger') || cls.includes('btn-primary') || cls.includes('btn-success'));
+      }) || btns.find(isSimConfirmText);
+
+      if (confirmBtn) {
+        fastClick(confirmBtn);
+        log('Confirmação "Sim" do encaminhamento externo clicada ✓', 'success');
+        await waitForOverlayGone(4000);
+        return true;
+      }
+    }
+
+    // Estratégia 2 (fallback seguro): botão vermelho btn-danger com texto "Sim" (ignora checkbox/label)
+    var dangerSim = Array.from(document.querySelectorAll('button.btn-danger')).find(function (b) {
+      return isVisibleElement(b) && isSimConfirmText(b);
+    });
+    if (dangerSim) {
+      fastClick(dangerSim);
+      log('Confirmação "Sim" (btn-danger) do encaminhamento externo clicada ✓', 'success');
+      await waitForOverlayGone(4000);
+      return true;
+    }
+
+    await sleep(interval);
+    elapsed += interval;
+  }
+
+  log('Popover de confirmação "Sim" não apareceu em ' + timeoutMs + 'ms.', 'warning');
+  return false;
+}
+
 // ============================
 // STEP 6 - Salvar (frame do formulario)
 // ============================
-async function step6_salvar() {
+async function step6_salvar(options) {
   if (!isFormFrame()) return;
+
+  options = options || {};
+  var fluxo = options.fluxo === 'externo' ? 'externo' : 'interno';
 
   if (window.isSavingDespacho) {
     log('Já existe um salvamento em andamento. Ignorando múltiplos cliques.', 'warning');
@@ -1794,50 +2386,69 @@ async function step6_salvar() {
   window.isSavingDespacho = true;
 
   try {
-    log('Salvando despacho...', 'info');
+    log('Salvando despacho (fluxo ' + fluxo + ')...', 'info');
+    var btn = null;
 
-    // Estrategia 1: Prioridade Máxima para Encaminhar Externamente (pedido do usuário)
-    var btn = findByText('button, a, input[type="button"], input[type="submit"]', 'encaminhar externamente');
-
-    // Estrategia 2: Outros botões de salvamento/encaminhamento
-    if (!btn) {
-      var salvadores = ['Salvar', 'Gravar', 'Salvar Alterações', 'encaminhar'];
+    if (fluxo === 'externo') {
+      btn = encontrarBotaoEncaminharExternamente();
+    } else {
+      // Fluxo interno: NUNCA clicar em "encaminhar externamente"
+      var salvadores = ['Salvar Alterações', 'Salvar', 'Gravar'];
+      var candidates = Array.from(document.querySelectorAll('button, a, input[type="button"], input[type="submit"]'));
       for (var i = 0; i < salvadores.length; i++) {
-        var found = findByText('button, a, input[type="button"], input[type="submit"]', salvadores[i]);
+        var targetTxt = salvadores[i].toLowerCase();
+        var found = candidates.find(function (el) {
+          if (!isVisibleElement(el)) return false;
+          var t = (el.textContent || el.value || '').trim().toLowerCase();
+          var isForbidden = t.includes('externamente') || t.includes('externo') || t.includes('escolher') || t.includes('unidade') || t.includes('destinat') || t.includes('incluir') || t.includes('pdf');
+          return t.includes(targetTxt) && !isForbidden;
+        });
         if (found) {
-          // Verifica se não é um seletor de unidade
-          var t = (found.textContent || found.value || '').toLowerCase();
-          if (!t.includes('escolher') && !t.includes('unidade') && !t.includes('destinat')) {
-            btn = found;
-            break;
-          }
+          btn = found;
+          break;
         }
+      }
+
+      // Fallback seguro: botão verde/azul visível sem rótulos proibidos
+      if (!btn) {
+        btn = Array.from(document.querySelectorAll('button.btn-success, button.btn-primary, input.btn-success, input.btn-primary'))
+          .find(function (b) {
+            if (!isVisibleElement(b)) return false;
+            var t = (b.textContent || b.value || '').toLowerCase();
+            var isForbidden = t.includes('externamente') || t.includes('externo') || t.includes('escolher') || t.includes('unidade') || t.includes('destinat') || t.includes('selecionar') || t.includes('incluir') || t.includes('pdf') || t.includes('voltar');
+            return !isForbidden;
+          }) || null;
       }
     }
 
-    // Estrategia 3: Botao de sucesso (verde/azul) visivel - filtrando seletores de unidade
-    if (!btn) {
-      btn = Array.from(document.querySelectorAll('button.btn-success, button.btn-primary:not([title*="Incluir"]), input.btn-success, input.btn-primary'))
-        .find(function(b) {
-          var t = (b.textContent || b.value || '').toLowerCase();
-          var isVisible = b.getBoundingClientRect().width > 0 || b.offsetParent !== null;
-          // Filtro agressivo para ignorar seletores de unidade/destinatário
-          var isUnitPicker = t.includes('escolher') || t.includes('unidade') || t.includes('destinat') || t.includes('selecionar');
-          return isVisible && !isUnitPicker;
-        });
-    }
-
     if (btn) {
-      log('Botao Salvar identificado: ' + (btn.textContent || btn.value || 'sem texto'), 'info');
+      var btnLabel = (btn.textContent || btn.value || 'sem texto').replace(/\s+/g, ' ').trim();
+      var isBtnDisabled = !!btn.disabled || btn.getAttribute('aria-disabled') === 'true' || (btn.className || '').toString().toLowerCase().includes('disabled');
+      if (fluxo === 'externo' && isBtnDisabled) {
+        log('Botao "Encaminhar externamente" está desabilitado no SISP.', 'warning');
+        notify('STEP_ERROR', { step: 6, msg: 'Botao "Encaminhar externamente" esta desabilitado no SISP — selecione a Delegacia de destino primeiro.' });
+        return;
+      }
+      log('Botao identificado (' + fluxo + '): ' + btnLabel, 'info');
+      try { btn.scrollIntoView({ block: 'center', behavior: 'auto' }); } catch (e) {}
+      await sleep(120);
       fastClick(btn);
-      log('Botao Salvar clicado ✓', 'success');
-      notify('STEP_DONE', { step: 6 });
-
-      // Aguardar um curto período para evitar repetição acidental de clique
-      await sleep(1500);
+      if (fluxo === 'externo') {
+        await confirmarPopoverEncaminhamentoExterno(3000);
+      } else {
+        await waitForOverlayGone(3500);
+      }
+      log('Botao clicado (' + fluxo + '): ' + btnLabel + ' ✓', 'success');
+      notify('STEP_DONE', { step: 6, fluxo: fluxo });
     } else {
-      log('Botao Salvar nao encontrado em ' + frameType(), 'warning');
-      notify('STEP_ERROR', { step: 6, msg: 'Botao Salvar nao encontrado' });
+      var visBtns = Array.from(document.querySelectorAll('button, a.btn, input[type="button"], input[type="submit"]'))
+        .filter(isVisibleElement)
+        .map(function (el) { return (el.textContent || el.value || '').replace(/\s+/g, ' ').trim(); })
+        .filter(Boolean)
+        .slice(0, 15)
+        .join(' | ');
+      log('Botao (' + fluxo + ') nao encontrado em ' + frameType() + '. Botoes visiveis: ' + visBtns, 'warning');
+      notify('STEP_ERROR', { step: 6, msg: 'Botao ' + (fluxo === 'externo' ? '"Encaminhar externamente"' : 'Salvar') + ' nao encontrado' });
     }
   } finally {
     window.isSavingDespacho = false;
@@ -1848,25 +2459,111 @@ async function step6_salvar() {
 // STEP 7 - Marcar como resolvido
 // ============================
 async function step7_resolver() {
-  if (!isFormFrame() && !isListFrame() && !isMainFrame()) return;
-  log('Marcando como resolvido...', 'info');
-  await sleep(500);
+  var inForm = isFormFrame();
 
-  // Variaveis de texto para o botao de resolver
-  var texts = ['Marcar como resolvido', 'Marcar Resolvido', 'Resolvido', 'Encerrar', 'Concluir', 'Sim'];
-  var btn = null;
+  function findResolverButton(allowFallback) {
+    var selectors = 'button, a.btn, a, input[type="button"], input[type="submit"], [role="button"]';
+    var candidates = Array.from(document.querySelectorAll(selectors)).filter(isVisibleElement);
 
-  for (var i = 0; i < texts.length; i++) {
-    btn = findByText('button,a', texts[i]);
-    if (btn) break;
+    var primaryTexts = ['marcar como resolvido', 'marcar resolvido'];
+    for (var i = 0; i < primaryTexts.length; i++) {
+      var found = candidates.find(function (el) {
+        var t = normalizarTextoControle(el);
+        var forbidden = t.includes('histórico') || t.includes('historico') || t.includes('resolução') || t.includes('resolucao');
+        return t.includes(primaryTexts[i]) && !forbidden;
+      });
+      if (found) return found;
+    }
+
+    if (allowFallback) {
+      var fallbackTexts = ['resolvido', 'encerrar', 'concluir'];
+      for (var j = 0; j < fallbackTexts.length; j++) {
+        var foundFb = candidates.find(function (el) {
+          var t = normalizarTextoControle(el);
+          var forbidden = t.includes('histórico') || t.includes('historico') || t.includes('resolução') || t.includes('resolucao');
+          return t.includes(fallbackTexts[j]) && !forbidden;
+        });
+        if (foundFb) return foundFb;
+      }
+    }
+
+    return null;
   }
 
-  if (btn) {
+  // Frames que não são FORM só agem se o botão "Marcar como resolvido" existir literalmente neles;
+  // caso contrário retornam silenciosamente para nunca emitir STEP_ERROR falso (ex.: frame MAIN).
+  if (!inForm) {
+    var quickBtn = findResolverButton(false);
+    if (!quickBtn) return;
+  }
+
+  if (window.isResolvingBO) {
+    log('Já existe uma resolução em andamento. Ignorando múltiplos cliques.', 'warning');
+    return;
+  }
+  window.isResolvingBO = true;
+
+  try {
+    log('Marcando como resolvido...', 'info');
+    if (isOverlayLoading()) {
+      await waitForOverlayGone(2500);
+    }
+
+    // Polling reativo por até 4.5s (150ms) aguardando o botão reaparecer após salvar
+    var btn = null;
+    var elapsed = 0;
+    var maxWait = 4500;
+    while (elapsed < maxWait) {
+      btn = findResolverButton(elapsed >= 2000);
+      if (btn) break;
+      await sleep(150);
+      elapsed += 150;
+    }
+
+    if (!btn) {
+      if (inForm) {
+        var visBtns = Array.from(document.querySelectorAll('button, a.btn, input[type="button"], input[type="submit"]'))
+          .filter(isVisibleElement)
+          .map(function (el) { return (el.textContent || el.value || '').replace(/\s+/g, ' ').trim(); })
+          .filter(Boolean)
+          .slice(0, 15)
+          .join(' | ');
+        log('Botao "Marcar como resolvido" nao encontrado em FORM. Botoes visiveis: ' + visBtns, 'warning');
+        notify('STEP_ERROR', { step: 7, msg: 'Botao de resolucao nao encontrado' });
+      }
+      return;
+    }
+
+    var btnLabel = (btn.textContent || btn.value || 'Marcar como resolvido').replace(/\s+/g, ' ').trim();
+    try { btn.scrollIntoView({ block: 'center', behavior: 'auto' }); } catch (e) {}
+    await sleep(100);
     fastClick(btn);
-    log('Marcado como resolvido ✓', 'success');
+
+    // Aguardar eventual modal ou popover de confirmação ("Sim" / "Confirmar" / "OK") por até 1.5s
+    for (var cw = 0; cw < 10; cw++) {
+      await sleep(150);
+      var confirmContainer = Array.from(document.querySelectorAll(
+        '.modal.in, .modal.show, .modal[style*="display: block"], [role="dialog"], .popover, mwl-confirmation-popover-window, [role="tooltip"], .swal2-container'
+      )).find(isVisibleElement);
+      if (confirmContainer) {
+        var confirmBtn = Array.from(confirmContainer.querySelectorAll('button, a.btn')).find(function (b) {
+          if (!isVisibleElement(b)) return false;
+          var t = ((b.textContent || b.value || '')).replace(/[✓✔☑]/g, '').replace(/\s+/g, ' ').trim().toLowerCase();
+          return t === 'sim' || t === 'confirmar' || t === 'ok' || t.includes('sim,');
+        });
+        if (confirmBtn) {
+          fastClick(confirmBtn);
+          log('Confirmação da resolução clicada ✓', 'info');
+          break;
+        }
+      }
+    }
+
+    await waitForOverlayGone(3000);
+    log('Marcado como resolvido (' + btnLabel + ') ✓', 'success');
     notify('STEP_DONE', { step: 7 });
-  } else {
-    notify('STEP_ERROR', { step: 7, msg: 'Botao de resolucao nao encontrado' });
+  } finally {
+    window.isResolvingBO = false;
   }
 }
 
@@ -1977,7 +2674,7 @@ chrome.runtime.onMessage.addListener(function (msg, sender, sendResponse) {
   }
 
   if (msg.type === 'STEP4_INSERT_DESPACHO') {
-    step4_insertDespacho(msg.despacho);
+    step4_insertDespacho(msg.despacho, { fluxo: msg.fluxo || 'interno', unitCode: msg.unitCode || '' });
     sendResponse({ ok: true, frameType: frameType() });
     return true;
   }
@@ -1989,7 +2686,7 @@ chrome.runtime.onMessage.addListener(function (msg, sender, sendResponse) {
   }
 
   if (msg.type === 'STEP6_SALVAR') {
-    step6_salvar();
+    step6_salvar({ fluxo: msg.fluxo || 'interno' });
     sendResponse({ ok: true, frameType: frameType() });
     return true;
   }

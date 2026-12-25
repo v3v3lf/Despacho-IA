@@ -14,7 +14,7 @@
     <header class="header">
       <div class="badge-row">
         <span class="badge">SISP</span>
-        <span class="version">v2.8</span>
+        <span class="version">v3.0</span>
         <div id="activeAiBadge" class="active-ai-badge" title="Provedor e Modelo de IA Ativos">🌐 Gemini 2.5 Flash</div>
         <div class="header-actions">
           <div class="theme-switcher" id="themeSwitcher">
@@ -77,180 +77,258 @@
     <!-- PAINEL PRINCIPAL: FLUXO -->
     <div id="panelFlow" class="panel active">
 
-      <!-- FASE 1: INICIAR -->
+      <!-- FASE 1: INICIAR + AUTOMAÇÃO CONFIGURÁVEL -->
       <section class="flow-section" id="secStart">
-        <div class="flow-header">
-          <span class="step-num">①</span>
-          <span class="step-label">Iniciar processamento</span>
+        <div class="start-row">
+          <button type="button" class="btn-action primary btn-start-main" id="btnStart">
+            ▶ Iniciar — Abrir e analisar BO
+          </button>
+          <button type="button" id="btnResetManual" class="btn-manual-reset" title="Resetar estado atual">↻ Resetar</button>
         </div>
-        <button class="btn-action primary" id="btnStart">
-          ▶ Iniciar — Abrir primeiro BO
-        </button>
+
+        <!-- Banner condicional: novo BO detectado no SISP -->
+        <div id="newBoBanner" class="new-bo-banner hidden">
+          <span id="newBoBannerText" class="new-bo-banner-text">🔎 Novo BO detectado no SISP</span>
+          <button type="button" id="btnAnalyzeDetectedBo" class="btn-mini-action">Analisar</button>
+        </div>
+
+        <!-- Barra de automação configurável (Opção C) -->
+        <details id="automationBar" class="automation-bar">
+          <summary id="automationSummary" class="automation-summary">
+            ⚙ Automação: Analisar • Destinatário • Salvar
+          </summary>
+          <div class="automation-grid">
+            <label class="auto-opt">
+              <input type="checkbox" id="chkAutoAnalyze" checked>
+              <span>Auto-analisar com IA</span>
+            </label>
+            <label class="auto-opt">
+              <input type="checkbox" id="chkAutoDestinatario" checked>
+              <span>Incluir destinatário</span>
+            </label>
+            <label class="auto-opt">
+              <input type="checkbox" id="chkAutoSalvar" checked>
+              <span>Salvar automaticamente</span>
+            </label>
+            <label class="auto-opt">
+              <input type="checkbox" id="chkAutoResolver">
+              <span>Marcar resolvido</span>
+            </label>
+            <label class="auto-opt">
+              <input type="checkbox" id="chkAutoNext">
+              <span>Abrir próximo BO</span>
+            </label>
+            <label class="auto-opt">
+              <input type="checkbox" id="chkAutoDetectBo" checked>
+              <span>Analisar ao abrir no SISP</span>
+            </label>
+          </div>
+        </details>
       </section>
 
-      <!-- PASSOS MANUAIS (sempre visíveis) -->
-      <section class="flow-section" id="secManual">
-        <div class="manual-actions-row">
-          <button id="btnResetManual" class="btn-manual-reset">↻ Resetar</button>
+      <!-- FASE 2: ANÁLISE & RESUMO IA -->
+      <section class="flow-section hidden" id="secResumoIA">
+        <div class="phase-label resumo-phase-label">
+          <div class="resumo-label-left">
+            <span class="step-num small">③</span>
+            <span class="step-label">Resumo do BO</span>
+            <span id="boNumberBadge" class="bo-number-badge hidden"></span>
+          </div>
+          <div class="resumo-label-actions">
+            <span id="mdTokenBadge" class="md-token-badge hidden">⚡ Otimizado</span>
+            <button type="button" class="btn-mini-action" id="btnReanalyzeIA" title="Refazer análise com IA">
+              🔄
+            </button>
+            <button type="button" class="btn-mini-action" id="btnToggleMdView" title="Ver documento em formato Markdown">
+              .md
+            </button>
+            <button type="button" class="btn-mini-action btn-copy-resumo hidden" id="btnCopyResumo" title="Copiar resumo">
+              <svg class="copy-icon-svg" width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+              Copiar
+            </button>
+            <button type="button" class="btn-mini-action" id="btnToggleResumoCollapse" aria-expanded="true" title="Recolher ou expandir texto do resumo">
+              ▴ Recolher
+            </button>
+          </div>
         </div>
-        <div id="manualControls">
-          <div class="manual-steps-list">
+        <div id="captureQualityBar" class="capture-quality-bar hidden"></div>
+        <div id="resumoCollapsibleBody" class="resumo-collapsible-body">
+          <div class="analysis-box" id="analysisBox">
+            <div class="analysis-placeholder">Clique em Iniciar ou Analisar para gerar o resumo com IA.</div>
+          </div>
+          <div id="captureRetryRow" class="capture-retry-row hidden">
+            <button type="button" id="btnRetryOpenSummary" class="btn-action ghost btn-retry-summary">
+              📂 Abrir Resumo e Analisar
+            </button>
+          </div>
 
-            <!-- STEP 1 - Clique BO -->
-            <div class="manual-step-group">
-              <button class="btn-manual full" id="btnM1">① Clique BO</button>
+          <!-- Chips de alertas jurídicos objetivos -->
+          <div id="alertsContainer" class="alerts-container hidden"></div>
+        </div>
+
+        <!-- CARD / DRAWER DE MARKDOWN EXPANSÍVEL -->
+        <div id="mdDrawer" class="md-drawer hidden">
+          <div class="md-drawer-header">
+            <div class="md-tab-group">
+              <button type="button" class="md-tab-btn active" id="tabMdRendered">Renderizado</button>
+              <button type="button" class="md-tab-btn" id="tabMdRaw">Raw .md</button>
+              <button type="button" class="md-tab-btn" id="tabMdStats">Tokens</button>
             </div>
-
-            <!-- STEP 2 - Abrir BO -->
-            <div class="manual-step-group">
-              <button class="btn-manual full" id="btnM2">② Abrir BO</button>
+            <div class="md-drawer-actions">
+              <button type="button" class="btn-md-action" id="btnCopyMd" title="Copiar Markdown">📋 Copiar</button>
+              <button type="button" class="btn-md-action" id="btnDownloadMd" title="Baixar arquivo .md">📥 Baixar</button>
+              <button type="button" class="btn-md-action close" id="btnCloseMdDrawer" title="Fechar">✕</button>
             </div>
-
-            <!-- STEP 3 - Analisar + 3.1 Resumir com IA -->
-            <div class="manual-step-group">
-              <button class="btn-manual full" id="btnM3">③ Analisar</button>
-              <button class="btn-manual full btn-manual-ai" id="btnM3_1"><span class="step-badge-mini">3.1</span> Resumir com IA o BO</button>
-              <div class="inline-phase hidden" id="secResumoIA">
-                <div class="phase-label resumo-phase-label">
-                  <div class="resumo-label-left">
-                    <span class="step-num small step-badge-mini">3.1</span>
-                    <span class="step-label">Resumo com IA</span>
-                  </div>
-                  <div class="resumo-label-actions">
-                    <span id="mdTokenBadge" class="md-token-badge hidden">⚡ Otimizado: -54% tokens</span>
-                    <button class="btn-mini-action" id="btnToggleMdView" title="Ver documento em formato Markdown">
-                      📄 Ver .md
-                    </button>
-                    <button class="btn-mini-action btn-copy-resumo hidden" id="btnCopyResumo">
-                      <svg class="copy-icon-svg" width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
-                      Copiar
-                    </button>
-                  </div>
-                </div>
-                <div class="analysis-box" id="analysisBox">
-                  <div class="analysis-placeholder">Clique no botão acima para gerar o resumo com IA.</div>
-                </div>
-
-                <!-- CARD / DRAWER DE MARKDOWN EXPANSÍVEL -->
-                <div id="mdDrawer" class="md-drawer hidden">
-                  <div class="md-drawer-header">
-                    <div class="md-tab-group">
-                      <button type="button" class="md-tab-btn active" id="tabMdRendered">Renderizado</button>
-                      <button type="button" class="md-tab-btn" id="tabMdRaw">Raw .md</button>
-                      <button type="button" class="md-tab-btn" id="tabMdStats">Tokens</button>
-                    </div>
-                    <div class="md-drawer-actions">
-                      <button type="button" class="btn-md-action" id="btnCopyMd" title="Copiar Markdown">📋 Copiar</button>
-                      <button type="button" class="btn-md-action" id="btnDownloadMd" title="Baixar arquivo .md">📥 Baixar</button>
-                      <button type="button" class="btn-md-action close" id="btnCloseMdDrawer" title="Fechar">✕</button>
-                    </div>
-                  </div>
-                  <div id="mdRenderedView" class="md-view-content"></div>
-                  <div id="mdRawView" class="md-view-content hidden">
-                    <textarea id="mdRawTextarea" class="md-textarea" spellcheck="false" placeholder="Markdown do documento..."></textarea>
-                    <button type="button" class="btn-action primary btn-save-edited-md" id="btnSaveEditedMd">💾 Atualizar e Reanalisar com este Markdown</button>
-                  </div>
-                  <div id="mdStatsView" class="md-view-content hidden">
-                    <div class="md-stats-grid" id="mdStatsContainer"></div>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <!-- STEP 4 - Inserir despacho + Análise do BO -->
-            <div class="manual-step-group">
-              <button class="btn-manual full" id="btnM4">④ Inserir despacho</button>
-              
-              <!-- Fase Análise do BO (movida para cá) -->
-              <div class="inline-phase hidden" id="secAnalysis">
-                <div class="phase-label">
-                  <span class="step-num small">④</span>
-                  <span class="step-label">Análise do BO</span>
-                </div>
-                <!-- SUGESTÃO DE DESPACHO -->
-                <div id="despachoSuggestion" class="suggestion-block hidden">
-                  <div class="suggestion-label">
-                    <span class="tag" id="tipoTag">—</span>
-                    Despacho sugerido:
-                  </div>
-                  <div class="despacho-preview" id="despachoPreview"></div>
-                </div>
-              </div>
-
-              <!-- 4.1 Decidir posteriormente (condicional) -->
-              <div id="secDecidirPosteriormente" class="substep-group decidir-post-wrapper hidden">
-                <div class="decidir-post-badge">⚠ Vítima optou por decidir posteriormente (prazo de 6 meses)</div>
-                <button class="btn-manual full btn-decidir-post" id="btnM4_1_decidir" type="button">
-                  <span class="step-badge-mini">4.1</span> Decidir posteriormente
-                </button>
-              </div>
-
-              <!-- Select "Inserir outro despacho" unificado como botão -->
-              <div class="inline-phase" id="insertOutroDespachoWrapper">
-                <select id="selectManualTipo" class="select-outro-despacho">
-                  <option value="" class="opt-placeholder">＋ INSERIR OUTRO DESPACHO</option>
-                  <option value="fato_atipico">Fato atípico</option>
-                  <option value="vitima_nao_representar">Vítima não quer representar</option>
-                  <option value="pericia">Perícia</option>
-                  <option value="dp_om_atribuicao">DP com atribuição</option>
-                  <option value="decidir_posteriormente">Decidir posteriormente</option>
-                  <option value="investigacao">(Investigação)</option>
-                  <option value="estelionato">(Estelionato)</option>
-                  <option value="estelionato_insignificancia">Estelionato - Insignificância</option>
-                  <option value="queixa">(Queixa)</option>
-                  <option value="jec_incondicionada">(JEC-incondicionada)</option>
-                  <option value="jec_condicionada">(JEC-condicionada)</option>
-                  <option value="oitivas_preliminares">(OITIVAS PRELIMINARES-VÍTIMA)</option>
-                  <option value="desacordo_comercial">Desacordo Comercial</option>
-                  <option value="fraude">Fraude</option>
-                  <option value="estelionato_atribuicao">Estelionato (Atribuição)</option>
-                  <option value="conflito_visitacao">Conflito Visitação</option>
-                  <option value="devolucao_veiculo">Devolução Veículo</option>
-                  <option value="cnh_sem_perigo">CNH sem perigo</option>
-                  <option value="instaurar_ip">Instaurar IP</option>
-                  <option value="imagens">Imagens</option>
-                  <option value="aguardar_outro_elemento">Aguardar outro elemento</option>
-                  <option value="rel_invest_sem_autoria">Rel. Invest. s/ Autoria</option>
-                  <option value="oitivas_preliminares_testemunha">(OITIVAS PRELIMINARES-TESTEMUNHA)</option>
-                  <optgroup id="optgroupCustomRules" label="── MEUS DESPACHOS PERSONALIZADOS ──" class="hidden"></optgroup>
-                </select>
-              </div>
-            </div>
-
-            <!-- STEP 5 - Destinatário + Fase Destinatário agrupada -->
-            <div class="manual-step-group">
-              <button class="btn-manual full" id="btnM5">⑤ Destinatário</button>
-              <!-- Fase Destinatário (aparece aqui quando ativa) -->
-              <div class="inline-phase hidden" id="secDestinatario">
-
-                <div class="suggestion-block">
-                  <div class="destinatario-name" id="destinatarioName">—</div>
-                </div>
-              </div>
-            </div>
-
-            <!-- STEP 6 - Salvar + Fase Salvar agrupada -->
-            <div class="manual-step-group">
-              <button class="btn-manual full" id="btnM6">⑥ Salvar</button>
-            </div>
-
-            <!-- STEP 7 - Marcar resolvido -->
-            <div class="manual-step-group">
-              <button class="btn-manual full" id="btnM7">⑦ Marcar resolvido</button>
-            </div>
-
-            <!-- CONCLUÍDO (Movido para cá) -->
-            <div id="secDone" class="done-card hidden">
-              <button class="btn-action primary btn-next-bo" id="btnNext">
-                ▶ Próximo BO
-              </button>
-              <div class="done-text">BO processado com sucesso!</div>
-            </div>
-
+          </div>
+          <div id="mdRenderedView" class="md-view-content"></div>
+          <div id="mdRawView" class="md-view-content hidden">
+            <textarea id="mdRawTextarea" class="md-textarea" spellcheck="false" placeholder="Markdown do documento..."></textarea>
+            <button type="button" class="btn-action primary btn-save-edited-md" id="btnSaveEditedMd">💾 Atualizar e Reanalisar com este Markdown</button>
+          </div>
+          <div id="mdStatsView" class="md-view-content hidden">
+            <div class="md-stats-grid" id="mdStatsContainer"></div>
           </div>
         </div>
       </section>
 
+      <!-- FASE 3: DECISÃO, DESPACHO SUGERIDO & EXECUÇÃO -->
+      <section class="flow-section hidden" id="secAnalysis">
+        <div class="phase-label">
+          <span class="step-num small">④</span>
+          <span class="step-label">Despachos Sugeridos</span>
+        </div>
+
+        <!-- 4.1 Decidir posteriormente (condicional) -->
+        <div id="secDecidirPosteriormente" class="substep-group decidir-post-wrapper hidden">
+          <div class="decidir-post-badge">⚠ Vítima optou por decidir posteriormente (prazo de 6 meses)</div>
+          <button class="btn-manual full btn-decidir-post" id="btnM4_1_decidir" type="button">
+            <span class="step-badge-mini">4.1</span> Selecionar: Decidir posteriormente
+          </button>
+        </div>
+
+        <!-- Lista de sugestões ranqueadas da IA (Top 1-3) -->
+        <div id="aiSuggestionsSection" class="ai-suggestions-section hidden">
+          <div id="aiSuggestionsList" class="ai-suggestions-list"></div>
+        </div>
+
+        <!-- Editor de despacho (texto literal padrão editável + adaptação IA sob demanda) -->
+        <div id="despachoSuggestion" class="suggestion-block hidden">
+          <div class="suggestion-header-row">
+            <div class="suggestion-label">
+              <span class="tag" id="tipoTag">—</span>
+              <span id="despachoProfileBadge" class="profile-badge hidden"></span>
+            </div>
+            <div class="suggestion-editor-actions">
+              <button type="button" id="btnAdaptDespacho" class="btn-mini-action" title="Adaptar detalhes fáticos mantendo fundamentação jurídica">
+                ✨ Adaptar ao BO
+              </button>
+              <button type="button" id="btnRestoreDespacho" class="btn-mini-action hidden" title="Restaurar texto jurídico padrão">
+                ↺ Padrão
+              </button>
+            </div>
+          </div>
+          <div id="despachoPreview" class="hidden"></div>
+          <textarea id="despachoEditor" class="despacho-editor" rows="5" placeholder="Texto do despacho que será inserido no SISP..."></textarea>
+        </div>
+
+        <!-- Select "Escolher outro despacho" -->
+        <div class="inline-phase select-despacho-wrapper" id="insertOutroDespachoWrapper">
+          <select id="selectManualTipo" class="select-outro-despacho">
+            <option value="" class="opt-placeholder">＋ ESCOLHER OUTRO DESPACHO</option>
+            <option value="fato_atipico">Fato atípico</option>
+            <option value="vitima_nao_representar">Vítima não quer representar</option>
+            <option value="pericia">Perícia</option>
+            <option value="dp_om_atribuicao">DP com atribuição</option>
+            <option value="decidir_posteriormente">Decidir posteriormente</option>
+            <option value="investigacao">(Investigação)</option>
+            <option value="estelionato">(Estelionato)</option>
+            <option value="estelionato_insignificancia">Estelionato - Insignificância</option>
+            <option value="queixa">(Queixa)</option>
+            <option value="jec_incondicionada">(JEC-incondicionada)</option>
+            <option value="jec_condicionada">(JEC-condicionada)</option>
+            <option value="oitivas_preliminares">(OITIVAS PRELIMINARES-VÍTIMA)</option>
+            <option value="desacordo_comercial">Desacordo Comercial</option>
+            <option value="fraude">Fraude</option>
+            <option value="estelionato_atribuicao">Estelionato (Atribuição)</option>
+            <option value="conflito_visitacao">Conflito Visitação</option>
+            <option value="devolucao_veiculo">Devolução Veículo</option>
+            <option value="cnh_sem_perigo">CNH sem perigo</option>
+            <option value="instaurar_ip">Instaurar IP</option>
+            <option value="imagens">Imagens</option>
+            <option value="aguardar_outro_elemento">Aguardar outro elemento</option>
+            <option value="rel_invest_sem_autoria">Rel. Invest. s/ Autoria</option>
+            <option value="oitivas_preliminares_testemunha">(OITIVAS PRELIMINARES-TESTEMUNHA)</option>
+            <optgroup id="optgroupCustomRules" label="── MEUS DESPACHOS PERSONALIZADOS ──" class="hidden"></optgroup>
+          </select>
+        </div>
+
+        <!-- Destinatário + Botão Principal de Execução -->
+        <div id="secExecucao" class="execucao-block">
+          <div id="secDestinatario" class="destinatario-row">
+            <span class="destinatario-label">⑤ Destinatário:</span>
+            <span class="destinatario-name-inline" id="destinatarioName">—</span>
+          </div>
+          <div id="destinatarioHint" class="destinatario-hint hidden"></div>
+
+          <!-- Seletor rápido de Delegacias Externas (até 10) -->
+          <div id="externalUnitsPicker" class="external-units-picker hidden">
+            <div class="external-units-header">
+              <span class="external-units-title">🏛️ Delegacia de destino:</span>
+              <button type="button" id="btnManageExternalUnits" class="btn-mini-action" title="Cadastrar delegacias externas em REGRAS">⚙ Cadastrar</button>
+            </div>
+            <div id="externalUnitsGrid" class="external-units-grid"></div>
+          </div>
+
+          <div class="exec-actions-row">
+            <button type="button" class="btn-action primary btn-execute-flow" id="btnExecuteFlow">
+              ⚡ Inserir + Destinatário + Salvar
+            </button>
+            <button type="button" class="btn-action ghost btn-stop-flow hidden" id="btnStopFlow">
+              ⏹ Parar
+            </button>
+          </div>
+
+          <!-- Botão dedicado para fluxo externo (dp_om_atribuicao / estelionato_atribuicao) -->
+          <div id="externalForwardRow" class="external-forward-row hidden">
+            <button type="button" class="btn-action btn-external-forward" id="btnEncaminharExterno">
+              📤 Encaminhar externamente
+            </button>
+          </div>
+
+          <div id="pipelineProgress" class="pipeline-progress hidden">
+            <span class="pipe-pill" id="pillStep4">④ Inserir</span>
+            <span class="pipe-pill" id="pillStep5">⑤ Dest.</span>
+            <span class="pipe-pill" id="pillStep6">⑥ Salvar</span>
+            <span class="pipe-pill" id="pillStep7">⑦ Resolver</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- CONCLUÍDO -->
+      <div id="secDone" class="done-card hidden">
+        <button type="button" class="btn-action primary btn-next-bo" id="btnNext">
+          ▶ Próximo BO
+        </button>
+        <div class="done-text">BO processado com sucesso!</div>
+        <div id="sessionCounter" class="session-counter hidden"></div>
+      </div>
+
+      <!-- PASSOS MANUAIS RECOLHÍVEIS (①–⑦) -->
+      <details id="manualAccordion" class="manual-accordion">
+        <summary class="manual-accordion-summary">🛠 Passos manuais (①–⑦)</summary>
+        <div id="manualControls" class="manual-controls-compact">
+          <div class="manual-grid-compact">
+            <button class="btn-manual" id="btnM1">① Clique BO</button>
+            <button class="btn-manual" id="btnM2">② Abrir BO</button>
+            <button class="btn-manual" id="btnM3">③ Analisar</button>
+            <button class="btn-manual btn-manual-ai" id="btnM3_1"><span class="step-badge-mini">3.1</span> Resumir IA</button>
+            <button class="btn-manual" id="btnM4">④ Inserir</button>
+            <button class="btn-manual" id="btnM5">⑤ Destinatário</button>
+            <button class="btn-manual" id="btnM6">⑥ Salvar</button>
+            <button class="btn-manual" id="btnM7">⑦ Resolver</button>
+          </div>
+        </div>
+      </details>
 
     </div>
 
@@ -339,12 +417,22 @@
         <button class="btn-add" id="btnAddRule">+ Adicionar Regra</button>
       </section>
 
+      <section class="section" id="secExternalUnits">
+        <div class="section-header-row">
+          <h2 class="section-title">🏛️ Delegacias Externas (Até 10)</h2>
+          <span id="externalUnitsCounter" class="custom-rules-counter">(0 de 10 cadastradas)</span>
+        </div>
+        <p class="section-desc">Cadastre nome curto e código SISP para preenchimento automático no Encaminhamento Externo.</p>
+        <div id="externalUnitsContainer"></div>
+        <button class="btn-add" id="btnAddExternalUnit">+ Adicionar Delegacia</button>
+      </section>
+
       <section class="section" id="secCustomRules">
         <div class="section-header-row">
-          <h2 class="section-title">📝 Despachos Personalizados (Até 20)</h2>
-          <span id="customRulesCounter" class="custom-rules-counter">(0 de 20 cadastrados)</span>
+          <h2 class="section-title">📝 Despachos Personalizados (Até 30)</h2>
+          <span id="customRulesCounter" class="custom-rules-counter">(0 de 30 cadastrados)</span>
         </div>
-        <p class="section-desc">Crie modelos de despachos próprios vinculados a policiais.</p>
+        <p class="section-desc">Crie modelos próprios vinculados a policiais. A IA também considera estes despachos ao sugerir.</p>
 
         <!-- Card de Orientação e Instrução -->
         <div class="custom-instruction-card">
@@ -353,13 +441,24 @@
             <strong>Instrução de formato:</strong>
           </div>
           <p class="custom-instruction-text">
-            Entre os primeiros parênteses <strong>( ... )</strong>: O sistema extrai apenas o que estiver dentro (ex: <em>"Furto de Celular"</em>) e adiciona como uma nova opção dentro do menu suspenso <strong>＋ INSERIR OUTRO DESPACHO</strong>.<br>
-            O que estiver fora do primeiro parêntese será o texto completo do despacho inserido no SISP.
+            Entre os primeiros parênteses <strong>( ... )</strong>: título curto exibido no menu e nas sugestões da IA (ex: <em>"Furto de Celular"</em>).<br>
+            O texto fora do primeiro parêntese será o despacho inserido no SISP. Use o campo opcional <em>"Quando a IA deve sugerir"</em> para melhorar a precisão.
           </p>
         </div>
 
         <div id="customRulesContainer"></div>
         <button class="btn-add" id="btnAddCustomRule">+ Adicionar Despacho Personalizado</button>
+      </section>
+
+      <section class="section" id="secBackupRules">
+        <h2 class="section-title">💾 Backup &amp; Compartilhamento</h2>
+        <p class="section-desc">Exporte ou importe suas regras de destinatários, despachos personalizados e preferências de automação. Chaves de API nunca são incluídas no arquivo.</p>
+        <div class="backup-actions-row">
+          <button type="button" class="btn-action ghost btn-backup" id="btnExportRules">📥 Exportar Regras (.json)</button>
+          <button type="button" class="btn-action ghost btn-backup" id="btnImportRules">📤 Importar Regras (.json)</button>
+          <input type="file" id="inputImportRules" accept=".json,application/json" class="hidden">
+        </div>
+        <small id="backupStatus" class="backup-status"></small>
       </section>
 
       <!-- FERRAMENTAS, DIAGNÓSTICO E LOGS (movidos para dentro de REGRAS) -->
@@ -395,6 +494,8 @@
   </div>
   <script src="supabase-config.js"></script>
   <script src="auth.js"></script>
+  <script src="src/despachos_catalog.js"></script>
+  <script src="src/bo_analyzer.js"></script>
   <script src="src/markitdown_engine.js"></script>
   <script src="src/markitdown_cleaner.js"></script>
   <script src="src/markitdown_viewer.js"></script>

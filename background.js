@@ -106,7 +106,7 @@ function findSispTab(callback) {
 chrome.runtime.onMessage.addListener(function (message, sender, sendResponse) {
 
   // Messages FROM content scripts (any frame) -> persist as fallback (MV3 already delivers directly to popup)
-  if (message.type === 'LOG' || message.type === 'STEP_DONE' || message.type === 'STEP_ERROR') {
+  if (message.type === 'LOG' || message.type === 'STEP_DONE' || message.type === 'STEP_ERROR' || message.type === 'BO_CHANGED') {
     chrome.storage.local.set({ lastEvent: { type: message.type, payload: message, ts: Date.now() } });
     sendResponse({ ok: true });
     return true;

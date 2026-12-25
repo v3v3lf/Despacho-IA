@@ -49,6 +49,15 @@
 
       const noisePatterns = [
         /Aguardando\s+leitura/gi,
+        /^\s*Aguarde\.{2,}\s*$/gim,
+        /\[\/portal\/\]\(\/portal\/\)/gi,
+        /\[Alterar\s+senha\]\([^\)]*\)/gi,
+        /^-\s*0:\s*undefined\s*$/gim,
+        /Sess[aã]o\s+do\s+SISP\s*:[^\n]*/gi,
+        /Sess[aã]o\s+OAuth\s*:[^\n]*/gi,
+        /Usu[aá]rios\s+on-?line\s*:[^\n]*/gi,
+        /\*\*Servidor:\*\*\s*[\d\.]+|Servidor:\s*[\d\.]+/gi,
+        /©\s*\d{4}\s*CIASC\.?[^\n]*/gi,
         /Clique\s+aqui\s+para\s+imprimir/gi,
         /Carregando\s+dados\.\.\./gi,
         /Versão\s+do\s+Sistema:\s*[\d\.]+/gi,
@@ -97,14 +106,16 @@
         '\n# BOLETIM DE OCORRÊNCIA Nº $1\n'
       );
 
-      // Tratamento específico e prioritário para o trecho entre "Relato Individual" e "Outras Informações"
-      const relatoRegex = /(?:relato\s+individual|relato\s+individual\s*:)\s*([\s\S]*?)(?=(?:outras\s+informa[çc][õo]es|outras\s+informacoes|dados\s+do\s+relato|hist[óo]rico\s+de\s+altera[çc][õo]es|envolvidos\s+no\s+fato|dados\s+do\s+bo|classifica[çc][ãa]o|unidade\s+policial|\n##|\n#|$))/i;
-      const relatoMatch = structured.match(relatoRegex);
-      if (relatoMatch && relatoMatch[1] && relatoMatch[1].trim().length > 15) {
-        const relatoConteudo = relatoMatch[1].trim();
-        const blocoRelato = `\n\n## 4. RELATO INDIVIDUAL DOS FATOS (NARRATIVA PRINCIPAL)\n\n> **RELATO INDIVIDUAL INTEGRAL:**\n> ${relatoConteudo.replace(/\n+/g, '\n> ')}\n\n`;
-        // Substitui a ocorrência para colocar a seção formatada
-        structured = structured.replace(relatoMatch[0], blocoRelato);
+      // Se o documento já possui o bloco prioritário de relatos montado pelo extrator, evita duplicar/quebrar
+      if (!/^##\s*(?:4\.\s*)?RELATOS?\s+INDIVIDUAIS?/im.test(structured)) {
+        // Para somente em cabeçalhos reais de seção em início de linha (nunca por termos no meio da frase)
+        const relatoRegex = /(?:^|\n)[#>\s\*]*(?:relato\s+individual)\s*:?[\s\*]*\n?([\s\S]*?)(?=\n[#>\s\*]*(?:outras\s+informa[çc][õo]es|outras\s+informacoes|dados\s+do\s+relato|hist[óo]rico\s+de\s+altera[çc][õo]es|envolvidos\s+no\s+fato|objetos\b|ve[íi]culos\b|anexos\b|encaminhamento\s+interno|hist[óo]rico\s+de\s+despachos|relato\s+individual|##|#)\s*:?|$)/i;
+        const relatoMatch = structured.match(relatoRegex);
+        if (relatoMatch && relatoMatch[1] && relatoMatch[1].trim().length > 15) {
+          const relatoConteudo = relatoMatch[1].trim();
+          const blocoRelato = `\n\n## 4. RELATO INDIVIDUAL DOS FATOS (NARRATIVA PRINCIPAL)\n\n> **RELATO INDIVIDUAL INTEGRAL:**\n> ${relatoConteudo.replace(/\n+/g, '\n> ')}\n\n`;
+          structured = structured.replace(relatoMatch[0], blocoRelato);
+        }
       }
 
       // Padronização de títulos de seções comuns do SISP
@@ -122,6 +133,136 @@
       });
 
       return structured;
+    }
+
+    /**
+     * Remove cabeçalho YAML/Frontmatter inicial para avaliar o conteúdo real do BO
+     */
+    static stripFrontmatter(markdown) {
+      if (!markdown || typeof markdown !== 'string') return '';
+      return markdown.replace(/^\s*---\s*\n[\s\S]*?\n---\s*(?:\n+|$)/, '').trim();
+    }
+
+    /**
+     * Detecta quando o texto capturado contém apenas a casca do portal SISP (menu, sessão, loader)
+     */
+    static isPortalShellOnly(text) {
+      const t = (text || '').toLowerCase();
+      if (!t.trim()) return false;
+
+      const hasBoMarkers = (
+        /relato\s+individual/i.test(t) ||
+        /fatos?\s+comunicados?/i.test(t) ||
+        /hist[óo]rico\s+(?:da\s+ocorr[êe]ncia|dos\s+fatos)/i.test(t) ||
+        /narrativa\s+dos\s+fatos/i.test(t) ||
+        /descri[çc][ãa]o\s+dos\s+fatos/i.test(t) ||
+        /dados\s+gerais\s+do\s+registro/i.test(t) ||
+        /envolvidos\s+no\s+fato/i.test(t) ||
+        /encaminhamento\s+interno/i.test(t)
+      );
+
+      if (hasBoMarkers) return false;
+
+      const hasPortalShellMarkers = (
+        /sess[aã]o\s+do\s+sisp/i.test(t) ||
+        /sess[aã]o\s+oauth/i.test(t) ||
+        /usu[aá]rios\s+on-?line/i.test(t) ||
+        /©\s*\d{4}\s*ciasc|\bciasc\b/i.test(t) ||
+        /adm\.\s*despachos/i.test(t) ||
+        /altera[çc][aã]o\s+de\s+senha|alterar\s+senha/i.test(t) ||
+        /\/portal\//i.test(t) ||
+        /\baguarde\.{2,}/i.test(t)
+      );
+
+      return hasPortalShellMarkers;
+    }
+
+    /**
+     * Portão de Qualidade (Quality Gate) da captura antes de enviar ao LLM
+     */
+    static evaluateCaptureQuality(markdown, rawText, meta = {}) {
+      const bodyWithoutFrontmatter = this.stripFrontmatter(markdown || '');
+      const checkText = (rawText && String(rawText).trim()) ? String(rawText) : bodyWithoutFrontmatter;
+
+      if (bodyWithoutFrontmatter.length === 0 && !(rawText && String(rawText).trim())) {
+        return {
+          isValid: false,
+          level: 'invalid',
+          reason: 'Nenhum frame ou aba com o Resumo/Relato do BO foi localizado no SISP.',
+          relatoCount: 0,
+          relatoChars: 0,
+          bodyChars: 0
+        };
+      }
+
+      if (this.isPortalShellOnly(checkText) || this.isPortalShellOnly(bodyWithoutFrontmatter)) {
+        return {
+          isValid: false,
+          level: 'invalid',
+          reason: 'A página capturada contém apenas o cabeçalho/menu do portal SISP (ou está em "Aguarde...").',
+          relatoCount: 0,
+          relatoChars: 0,
+          bodyChars: bodyWithoutFrontmatter.length
+        };
+      }
+
+      const relatoMatches = checkText.match(/relato\s+individual/gi) || [];
+      const relatoCount = typeof meta.relatoCount === 'number' ? meta.relatoCount : relatoMatches.length;
+      const relatoChars = typeof meta.relatoChars === 'number' ? meta.relatoChars : 0;
+
+      const hasRelato = (
+        relatoCount > 0 ||
+        /relato\s+individual|hist[óo]rico\s+(?:da\s+ocorr[êe]ncia|dos\s+fatos)|narrativa\s+dos\s+fatos|descri[çc][ãa]o\s+dos\s+fatos/i.test(checkText)
+      );
+      const hasFatos = /fatos?\s+comunicados?|natureza\s+(?:principal|da\s+ocorr[êe]ncia)/i.test(checkText);
+      const hasEnvolvidos = /envolvidos|comunicante|v[íi]tima|autor(?:es)?|testemunha/i.test(checkText);
+      const hasBoNumber = !!(
+        (meta.boNumber && meta.boNumber !== 'N/D') ||
+        /\b\d{4,6}[\.\/]\d{4}[\.\/]\d{4,8}\b/.test(checkText) ||
+        /\b\d{4,8}\/\d{4}-(?:BO|BOCOP|TC)\b/i.test(checkText)
+      );
+
+      if (bodyWithoutFrontmatter.length < 120) {
+        return {
+          isValid: false,
+          level: 'invalid',
+          reason: 'Conteúdo insuficiente do BO na tela para realizar uma análise segura.',
+          relatoCount,
+          relatoChars,
+          bodyChars: bodyWithoutFrontmatter.length
+        };
+      }
+
+      if (!hasRelato && !hasFatos && !hasEnvolvidos && !hasBoNumber) {
+        return {
+          isValid: false,
+          level: 'invalid',
+          reason: 'Nenhum marcador de Boletim de Ocorrência localizado nos frames do SISP.',
+          relatoCount,
+          relatoChars,
+          bodyChars: bodyWithoutFrontmatter.length
+        };
+      }
+
+      if (hasRelato && (relatoChars >= 40 || bodyWithoutFrontmatter.length >= 250)) {
+        return {
+          isValid: true,
+          level: 'complete',
+          reason: 'Captura completa com narrativa dos fatos.',
+          relatoCount: Math.max(1, relatoCount),
+          relatoChars,
+          bodyChars: bodyWithoutFrontmatter.length
+        };
+      }
+
+      return {
+        isValid: true,
+        level: 'partial',
+        reason: 'Captura parcial (sem Relato Individual explícito — apenas dados gerais do BO).',
+        relatoCount,
+        relatoChars,
+        bodyChars: bodyWithoutFrontmatter.length
+      };
     }
 
     /**

@@ -1,135 +1,24 @@
 /**
- * Popup JS - Despacho Automático BO v2
- * Controla o fluxo passo a passo com confirmações manuais
+ * Popup JS - Despacho Automático BO v3.0
+ * Fluxo unificado com análise IA, sugestões ranqueadas, automação configurável e backup.
  */
 
-// ---- DESPACHOS (espelhados do content.js para preview) ----
-const DESPACHOS = {
-  fato_atipico: `O Boletim de Ocorrência narra FATO ATÍPICO. Segundo entendimento do próprio STF, a instauração regular de procedimento investigativo depende necessariamente de "base empírica para tanto idônea e indicação plausível do fato delituoso a ser apurado", o que inexiste no caso em questão.(STF – Primeira Turma – Inq 3847 AgR/GO - Rel. Min. Dias Toffoli – j. em 07.04.2015 – Dje 108 de 05.06.2015 / STF – Primeira Turma – Pet 7354 AgR/DF - Rel. Min. Dias Toffoli – j. em 06.03.2018 – Dje 102 de 24.05.2018) Com efeito, a vedação legal ao poder investigativo em situações dessa natureza decorre, ainda, de eventuais ilações no campo penal por abuso de autoridade (arts. 27 e 30 da Lei n. 13.869/2019).`,
-  vitima_nao_representar: `Conforme consta no Boletim de Ocorrência, a vítima não deseja exercer o direito de representação ou queixa contra o autor. Segundo entendimento do próprio STF, a instauração regular de procedimento investigativo depende necessariamente de "base empírica para tanto idônea e indicação plausível do fato delituoso a ser apurado", o que inexiste no caso em questão.(STF – Primeira Turma – Inq 3847 AgR/GO - Rel. Min. Dias Toffoli – j. em 07.04.2015 – Dje 108 de 05.06.2015 / STF – Primeira Turma – Pet 7354 AgR/DF - Rel. Min. Dias Toffoli – j. em 06.03.2018 – Dje 102 de 24.05.2018) Com efeito, a vedação legal ao poder investigativo em situações dessa natureza decorre, ainda, de eventuais ilações no campo penal por abuso de autoridade (arts. 27 e 30 da Lei n. 13.869/2019).`,
-  pericia: `Requisite-se para Polícia Científica exame pericial no objeto ou local dos fatos mencionado no BO, e solicite-se o envio do laudo pericial a esta Delegacia, depois retorne para este signatário para nova apreciação.`,
-  dp_om_atribuicao: `Exmo. (a) Senhor (a) Delegado (a),\nCumprimentando-o (a) cordialmente, encaminho o Boletim de Ocorrência a Vossa Excelência para ciência e providências que achar cabíveis.\nNa oportunidade, renovo protestos de elevada estima e distinta consideração.\nRespeitosamente,`,
-  decidir_posteriormente: `VISTOS (Decidir posteriormente).\nAGUARDE-SE A MANIFESTAÇÃO DA VÍTIMA no prazo decadencial, conforme a cientificação constante no Boletim de Ocorrência, em que a vítima deseja decidir posteriormente sobre o direito de representação ou queixa, estando ciente de que o prazo para oferecer a representação ou a queixa é de 06 (seis) meses, contados da data do fato ou da data em que vier a saber quem é o autor do fato. Pois, nos termos do artigo 5º do CPP: "§ 4º O inquérito, nos crimes em que a ação pública depender de representação, não poderá sem ela ser iniciado; e,\n§ 5º Nos crimes de ação privada, a autoridade policial somente poderá proceder a inquérito a requerimento de quem tenha qualidade para intentá-la."`,
-  investigacao: `Efetuar a VERIFICAÇÃO PRELIMINAR DAS INFORMAÇÕES do presente Boletim de Ocorrência para a identificação do(s) autor(es), de acordo com as informações trazidas, nos termos do artigo 5º, parágrafo 3º do CPP. Caso pelas diligências investigatórias realizadas não seja possível identificar o(s) autor(es), aguarde-se outro elemento de informação caracterizador da autoria do delito, não necessitando realizar nova tramitação, em face da carência de substrato fático criminal razoável à indicação da autoria delitiva. Por oportuno, não custa lembrar que, segundo entendimento do próprio STF, a instauração regular de procedimento investigativo depende necessariamente de "base empírica para tanto idônea e indicação plausível do fato delituoso a ser apurado" (STF – Primeira Turma – Inq 3847 AgR/GO - Rel. Min. Dias Toffoli – j. em 07.04.2015 – Dje 108 de 05.06.2015 / STF – Primeira Turma – Pet 7354 AgR/DF - Rel. Min. Dias Toffoli – j. em 06.03.2018 – Dje 102 de 24.05.2018), o que inexiste no caso em questão.`,
-  estelionato: `Intime-se a vítima para prestar declarações preliminares, e obrigatoriamente apresentar: a) comprovantes das transações financeiras (PIX, boletos, extratos com dados do recebedor); b) prints de conversas, telefones, perfis ou anúncios do fraudador; e c) dados de contratos ou entrega de mercadorias (se houver). Com o não comparecimento da vítima, certifique-se no SISP e sem tramitação.`,
-  estelionato_insignificancia: `Vistos,
-Trata-se de notícia-crime registrada mediante Boletim de Ocorrência que noticia, em tese, a suposta prática do delito de estelionato (art. 171 do Código Penal).
-Constata-se dos autos que o prejuízo econômico suportado pela vítima/vantagem ilícita auferida reveste-se de valor inexpressivo, sendo o fato despido de violência física, grave ameaça ou periculosidade social, impondo-se a análise da incidência do princípio da insignificância (crime de bagatela) à luz da Nota Técnica nº 007/2026/CAAPJ/ASJUR/DGPC da Polícia Civil do Estado de Santa Catarina.
-I. DA EXCLUSÃO DA TIPICIDADE MATERIAL PELO PRINCÍPIO DA INSIGNIFICÂNCIA
-Segundo a teoria tripartite do delito, a infração penal compõe-se analiticamente de fato típico, ilícito e culpável, sendo o primeiro substrato constituído por conduta, resultado, nexo causal e tipicidade. A tipicidade compreende as dimensões formal (juízo de subsunção entre o fato e o modelo abstrato da lei) e material (efetiva lesão ou perigo concreto de lesão ao bem jurídico tutelado).
-O princípio da insignificância, como vetor de política criminal (Claus Roxin), opera como causa supralegal de exclusão da tipicidade material por meio de interpretação restritiva do tipo penal, tornando a conduta formalmente típica em irrelevante penal, ante a ausência de lesão ou de perigo relevante de lesão ao bem jurídico albergado diante da inexpressividade do comportamento praticado (STF, HC 104.787/RJ, Rel. Min. Ayres Britto; Carlos Vico Mañas; Eugenio Raúl Zaffaroni; Pierpaolo Cruz Bottini).
-II. DOS REQUISITOS OBJETIVOS E CRITÉRIOS DE INCIDÊNCIA (STF E STJ)
-Conforme fixado pelo Supremo Tribunal Federal (HC 84.412/SP, Rel. Min. Celso de Mello), o reconhecimento da insignificância reclama a presença cumulativa dos seguintes requisitos objetivos:
-a) mínima ofensividade da conduta do agente;
-b) nenhuma periculosidade social da ação;
-c) reduzidíssimo grau de reprovabilidade do comportamento;
-d) inexpressividade da lesão jurídica provocada.
-No plano dos crimes patrimoniais, o Superior Tribunal de Justiça (STJ) adota a diretriz geral de que o valor da res/prejuízo não ultrapasse 10% (dez por cento) do salário-mínimo vigente à época dos fatos (STJ, AgRg no REsp 1.992.226/RS), admitindo-se a flexibilização do parâmetro para patamares em torno de 30% (trinta por cento) do salário-mínimo conforme as peculiaridades do caso concreto (STJ, 5ª Turma, AgRg no HC 965.993/SP, Rel. Min. Maria Marluce Caldas, j. 13.05.2026), evidenciando o caráter relativo do critério estritamente econômico.
-III. DA APLICAÇÃO AO DELITO DE ESTELIONATO (ART. 171 DO CÓDIGO PENAL)
-O Superior Tribunal de Justiça admite a aplicação do princípio da insignificância ao crime de estelionato (art. 171, caput, do CP), inclusive reconhecendo a atipicidade material em casos com prejuízo de até 14,72% do salário-mínimo mesmo em se tratando de agente com reincidência específica, quando as circunstâncias do caso recomendem a medida (STJ, 6ª Turma, AREsp 2.847.740/SC, Rel. Min. Otávio de Almeida Toledo, j. 11.06.2025).
-Outrossim, no estelionato eletrônico (art. 171, § 2º-A, do CP) e no estelionato contra vulneráveis (art. 171, § 4º, do CP), prevalece a diretriz das Cortes Superiores de que eventuais qualificadoras, reincidência ou concurso de pessoas não são óbices intransponíveis e automáticos à incidência da bagatela na ausência de especial censurabilidade, privilegiando-se o Direito Penal do Fato em detrimento do Direito Penal do Autor (STF, HC 188.494 AgR/SP; STF, HC 245.089 AgR/MG; STJ, AgRg no HC 834.558/GO; STJ, AgRg no AREsp 3.181.994/RJ).
-Ressalva-se que a bagatela é inaplicável ao estelionato contra a Administração Pública (art. 171, § 3º, do CP; Súmula 599 do STJ), previdenciário e ao recebimento fraudulento de auxílio emergencial ou seguro-desemprego, admitida exceção apenas em hipóteses de mínimo desvalor da ação e valor ínfimo (STJ, RHC 153.480/CP).
-IV. DO PODER-DEVER DA AUTORIDADE POLICIAL DE CONTROLE DA TIPICIDADE MATERIAL
-A instauração de inquérito policial e a lavratura de auto de prisão em flagrante reclamam suporte empírico idôneo de fato aparentemente típico, ilícito, culpável e punível (justa causa / juízo de possibilidade investigativa - art. 3º-B, IX, do CPP; fundada suspeita - art. 304, § 1º, do CPP).
-A Autoridade Policial, como primeiro agente estatal juridicamente qualificado a analisar os fatos e filtro democrático e garantista do sistema penal (art. 2º da Lei Federal nº 12.830/2013 e art. 26 da Lei Federal nº 14.735/2023 - Lei Orgânica Nacional das Polícias Civis), possui a autonomia e o dever funcional de exercer o controle técnico-jurídico sobre a tipicidade formal e material da conduta (Alexandre Morais da Rosa, Salah Khaled Jr., André Nicolitt, Cleber Masson, Guilherme de Souza Nucci, Guilherme Merolli, Leonardo Marcondes Machado, Nereu Giacomolli).
-A constatação de atipicidade material em sede policial não configura arquivamento de inquérito policial (vedado pelo art. 17 do CPP), mas juízo prévio e fundamentado de não instauração de procedimento ou de não formalização de prisão em flagrante por ausência de justa causa investigativa. Ademais, a Resolução nº 279/2023 do CNMP dispensa comunicação individualizada prévia ao Ministério Público nessas hipóteses, ressalvado o pleno exercício do controle externo ordinário por amostragem e inspeções.
-V. DISPOSITIVO E DETERMINAÇÕES
-Ante o exposto, com fundamento na Nota Técnica nº 007/2026/CAAPJ/ASJUR/DGPC e nos precedentes jurisprudenciais do STF e STJ:
-1. RECONHEÇO A ATIPICIDADE MATERIAL da conduta em razão da incidência do PRINCÍPIO DA INSIGNIFICÂNCIA, ante a manifesta inexpressividade da lesão patrimonial e a ausência de relevância penal da conduta;
-2. Por conseguinte, DEIXO DE INSTAURAR INQUÉRITO POLICIAL / DEIXO DE RATIFICAR OU LAVRAR AUTO DE PRISÃO EM FLAGRANTE por ausência de justa causa investigativa (art. 3º-B, IX, do CPP);
-3. Proceda-se ao registro e baixa do presente Boletim de Ocorrência no sistema policial (SISP), com as devidas anotações no campo de deliberação da Autoridade Policial;
-4. Caso discorde do indeferimento da persecução criminal, poderá interpor recurso administrativo ao Chefe de Polícia, a teor do art. 5º, § 2º, do Código de Processo Penal, ou demandar a reparação civil cabível perante o Juízo Cível competente.`,
-  queixa: `Conforme o princípio da Celeridade e informalidade do JEC: Fazer contato com a vítima via aplicativo para alertar a vítima que terá que contratar um advogado para propor no juizado especial a queixa-crime em seis meses. Posteriormente, anexar no SISP, sem tramitação, a captura de tela para a vítima, ou certidão.`,
-  jec_incondicionada: `Conforme o princípio da Celeridade e informalidade do JEC: Fazer contato com o AUTOR e informar que: Tem o direito de permanecer calado e se quer exercer esse direito; Pode fazer a gravação em vídeo ou áudio de seu depoimento e enviar via Whatsapp, ou Pode disponibilizar link para o AUTOR prestar declaração, ou Pode fazer o comparecimento pessoal na Delegacia, Posteriormente anexar no SISP o depoimento, o vídeo ou o áudio (com sua transcrição) e/ou demais informações e tramitar ao cartório de TC.`,
-  jec_condicionada: `Conforme o princípio da Celeridade e informalidade do JEC:
-1) Intimar a vítima para comparecer na delegacia para prestar termo de declaração preliminar e alertar a vítima que ela deverá comparecer no juizado especial todas as vezes que for intimada, caso não queira representar, anexar no SISP esta informação e marcar como resolvido sem necessidade de tramitação.
-2) Caso a vítima não renuncie o direito de representação:
-2.1) Fazer contato com o AUTOR e informar que:
-a) Tem o direito de permanecer calado e se quer exercer esse direito;
-b) Pode fazer a gravação em vídeo ou áudio de seu depoimento e enviar via Whatsapp, ou
-c) Pode disponibilizar link para o AUTOR prestar declaração, ou
-d) Pode fazer o comparecimento pessoal na Delegacia,
-3) Posteriormente anexar no SISP o depoimento, o vídeo ou o áudio (com sua transcrição) e/ou demais informações e tramitar ao cartório de TC.`,
-  oitivas_preliminares: `Intime-se a vítima para prestar termo de declaração preliminar e juntar documentos (laudos) comprobatórios e maiores informações sobre os fatos, depois retorne para ulterior deliberação.`,
-  desacordo_comercial: `O STJ tem diversas decisões que tratam do tema. Entre os principais entendimentos, destaca-se: Ausência de dolo caracterizando desacordo comercial: "A mera inadimplência contratual não configura o delito de estelionato, pois exige-se a demonstração do dolo antecedente, ou seja, a intenção de enganar a vítima no momento da celebração do contrato." (HC 455.252/SP, Rel. Min. Nefi Cordeiro, 6ª Turma, julgado em 10/04/2018) Simulação ou fraude no contrato pode configurar estelionato: "Quando demonstrou que o agente celebrou contrato com o objetivo de, desde o início, não cumprir as obrigações pactuadas, valendo-se de planos para induzir a vítima em erro, caracterizando-se o delito de estelionato." (AgRg no AREsp 168.091/RS, Rel. Min. Maria Thereza de Assis Moura, 6ª Turma, julgada em 19/03/2019) Requisitos para caracterização do estelionato: "É indispensável a demonstração de que o agente empregou fraude ou ardil, com dolo antecedente, para obter vantagem ilícita em prejuízo da vítima. A ausência desses elementos remete ao conflito à seara cível." (AgRg no REsp 1.829.943/SP, Rel. Min. Reynaldo Soares da Fonseca, 5ª Turma, julgado em 09/03/2019).\n\nNo caso em tela, não ficou caracterizado o dolo antecedente do suposto autor, afastando o delito de estelionato. Trata-se, portanto, de conflito a ser dirimido no âmbito cível e fatos desta natureza devem ser registrados como "atípicos".\n\nAssim, a pretensão da vítima reputa-se não plausível, conforme exposto acima, e caso não concorde com o indeferimento de instauração de inquérito policial é possível recurso para o chefe de Polícia, conforme o disposto no art. 5º, § 2º, do CPP (Do despacho que indeferir o requerimento de abertura de inquérito caberá recurso para o chefe de Polícia).`,
-  fraude: `Intimar a vítima para comparecer na delegacia para prestar termo de declaração preliminar e juntar os documentos comprobatórios, caso não compareça anexar no SISP esta informação e marcar como resolvido sem necessidade de tramitação. Deixar consignado na intimação que a vítima deverá:
-Trazer documentos que contenham o nome do banco, número da agência (cidade e bairro) e conta corrente do GOLPISTA na qual foi realizado o DEPÓSITO, ou esclarecer que não houve transferência (art. 70, §4, CPP -domicílio da vítima) e juntar o documento comprobatório;
-O documento que contenha o nome do banco, número da agência(cidade e bairro) da VÍTIMA no caso de FURTO de valores da CONTA (ag. da vítima);
-Ou documentos para demonstrar o local onde foi efetuada a compra fraudulenta do produto, bairro, cidade e estado em que o autor foi beneficiado com a COMPRA utilizando-se de CARTÃO CLONADO (local da compra no estabelecimento comercial) e juntar o documento comprobatório;
-Ou documentos que contenham o nome do banco, número da agência(cidade e bairro) e conta corrente de onde ocorreu o SAQUE de valor com uso de CARTÃO CLONADO (local onde ocorreu o saque fraudulento);
-Para a vítima informar onde foi o local em que ocorreu a ENTREGA DA MERCADORIA (retirada do produto) e juntar o documento comprobatório;`,
-  estelionato_atribuicao: `Exmo. (a) Senhor (a) Delegado (a),\nCumprimentando-o (a) cordialmente, encaminho o Boletim de Ocorrência de estelionato a Vossa Excelência para ciência e providências que achar cabíveis, nos termos do CPP, art. 70, § 4º Nos crimes previstos no art. 171 do Decreto-Lei nº 2.848, de 7 de dezembro de 1940 (Código Penal), quando praticados mediante depósito, mediante emissão de cheques sem suficiente provisão de fundos em poder do sacado ou com o pagamento frustrado ou mediante transferência de valores, a competência será definida pelo local do domicílio da vítima, e, em caso de pluralidade de vítimas, a competência firmar-se-á pela prevenção.`,
-  conflito_visitacao: `Trata-se de CONFLITO RELATIVO AO DIREITO DE VISITAÇÃO DOS FILHOS MENORES DE IDADE, QUE DEVERÁ SER DIRIMIDO EM ÂMBITO CÍVEL, desta forma, não configura delito de desobediência o descumprimento de acordo judicial de visitação dos filhos, vez que é pacífico na doutrina e jurisprudência que tal infração penal não se caracteriza quando a lei comina sanções civis e/ou administrativas para o descumprimento de uma determinação legal. Nesse sentido, inclusive, é a jurisprudência do STJ: PENAL. CRIME DE DESOBEDIÊNCIA. DETERMINAÇÃO JUDICIAL ASSEGURADA POR MULTA DIÁRIA DE NATUREZA CIVIL (ASTREINTES). ATIPICIDADE DA CONDUTA. Para a configuração do delito de desobediência, salvo se a lei ressalvar expressamente a possibilidade de cumulação da sanção de natureza civil ou administrativa com a de natureza penal, não basta apenas o não cumprimento de ordem legal, sendo indispensável que, além de legal a ordem, não haja sanção determinada em lei específica no caso de descumprimento. (Precedentes). Habeas corpus concedido, ratificando os termos da liminar anteriormente concedida. (STJ, HC nº 22721/SP, Rel. Min. Félix Fischer, 5ª Turma, 27.05.03) Trata-se, portanto, de conflito a ser dirimido no âmbito cível e fatos desta natureza devem ser registrados como "atípicos".\n\nAssim, a pretensão da vítima reputa-se não plausível, conforme exposto acima, e caso não concorde com o indeferimento de instauração de inquérito policial é possível recurso para o chefe de Polícia, conforme o disposto no art. 5º, § 2º, do CPP (Do despacho que indeferir o requerimento de abertura de inquérito caberá recurso para o chefe de Polícia).`,
-  devolucao_veiculo: `1 - Verificar onde o veículo se encontra;\n2 - Fazer contato com o proprietário, caso este veículo não tenha sido entregue:\n3 - Analisar os documentos pessoais de propriedade do automóvel;\n4 - Caso esteja regular a documentação, proceder a realização do termo de entrega do veículo, inserindo no SISP;\n5 - Inserir os documentos (termo de entrega e documentos pessoais do proprietário e do veículo) no sistema para baixa no Detrannet/BIN;\n6 - Após as providências acima, encaminhar o BO de recuperação para Delegacia em que foi registrado o furto do veículo.`,
-  cnh_sem_perigo: `Trata-se de fato atípico, já que não se enquadra ao art 309 (Dirigir sem Habilitação ou com Direito Cassado, gerando perigo de dano), pois não gerou perigo de dano conforme descrito no relato.`,
-  instaurar_ip: `Em razão dos elementos constantes no BO instaurar IP`,
-  oitivas_preliminares_testemunha: `Intime-se a(s) testemunha(s) para prestar termo de declaração preliminar para maiores informações sobre os fatos. Juntar documentos ou laudos, se houver, depois retorne para ulterior deliberação.`,
-  imagens: `Favor solicitar as imagens do local dos fatos, para esclarecimentos das circunstâncias em que ocorreu o evento.`,
-  aguardar_outro_elemento: `Aguarde-se OUTRO ELEMENTO DE INFORMAÇÃO caracterizador de algum delito.
-Por ora, impossível estabelecer, quanto à vertente notícia-crime, alguma linha investigativa concreta e condizente com níveis mínimos de eficácia a serem exigidos modernamente para a válida (e racional) instauração de qualquer procedimento oficial de persecução criminal.
-Sublinhe-se, in casu, o teor da declaração da vítima é no sentido da absoluta carência de substrato fático criminal razoável à indicação de materialidade e eventual autoria delitiva.
-Por oportuno, não custa lembrar que, segundo entendimento do próprio STF, a instauração regular de procedimento investigativo depende necessariamente de "base empírica para tanto idônea e indicação plausível do fato delituoso a ser apurado" (STF – Primeira Turma – Inq 3847 AgR/GO - Rel. Min. Dias Toffoli – j. em 07.04.2015 – Dje 108 de 05.06.2015 / STF – Primeira Turma – Pet 7354 AgR/DF - Rel. Min. Dias Toffoli – j. em 06.03.2018 – Dje 102 de 24.05.2018), o que inexiste no caso em questão.
-Com efeito, a vedação legal ao poder investigativo em situações dessa natureza decorre, ainda, de eventuais ilações no campo penal por abuso de autoridade (arts. 27 e 30 da Lei n. 13.869/2019). 
-Assim, a pretensão da vítima reputa-se não plausível, conforme exposto acima, e caso não concorde com o indeferimento de instauração de inquérito policial é possível recurso para o chefe de Polícia, conforme o disposto no art. 5º, § 2º, do CPP (Do despacho que indeferir o requerimento de abertura de inquérito caberá recurso para o chefe de Polícia).`,
-  rel_invest_sem_autoria: `CONFORME RELATÓRIO DE INVESTIGAÇÃO, não foi possível identificar o autor do fato.
-Em que pese diligências prévias, em anexo, realizadas com o fito de angariar elementos mínimos à instauração de procedimento formal de apuração (inquérito policial) que não se apresentasse natimorto, sob o viés jurídico-penal e investigativo operacional, ausentes na espécie condições necessárias para tanto. Por ora, impossível estabelecer, quanto à vertente notícia-crime, alguma linha investigativa concreta e condizente com níveis mínimos de eficácia a serem exigidos modernamente para a válida (e racional) instauração de qualquer procedimento oficial de persecução criminal.
-Sublinhe-se, in casu, conforme o teor do relatório de investigação, todas as diligências cabíveis foram adotadas, não sendo possível identificar o autor do fato, assim, no sentido da absoluta carência de substrato fático criminal razoável à indicação da autoria delitiva. Por oportuno, não custa lembrar que, segundo entendimento do próprio STF, a instauração regular de procedimento investigativo depende necessariamente de "base empírica para tanto idônea e indicação plausível do fato delituoso a ser apurado" (STF – Primeira Turma – Inq 3847 AgR/GO - Rel. Min. Dias Toffoli – j. em 07.04.2015 – Dje 108 de 05.06.2015 / STF – Primeira Turma – Pet 7354 AgR/DF - Rel. Min. Dias Toffoli – j. em 06.03.2018 – Dje 102 de 24.05.2018), o que inexiste no caso em questão.
-Com efeito, a vedação legal ao poder investigativo em situações dessa natureza decorre, ainda, de eventuais ilações no campo penal por abuso de autoridade (arts. 27 e 30 da Lei n. 13.869/2019).
-Assim, a pretensão da vítima reputa-se não plausível, conforme exposto acima, e caso não concorde com o indeferimento de instauração de inquérito policial é possível recurso para o chefe de Polícia, conforme o disposto no art. 5º, § 2º, do CPP (Do despacho que indeferir o requerimento de abertura de inquérito caberá recurso para o chefe de Polícia).
-Ante todo o exposto, arquive-se, por ora, a vertente notícia-crime, de forma que, havendo novos dados informativos, retorne para providências ulteriores, ou esta autoridade policial poderá proceder a novas pesquisas, se de outras provas tiver notícia.`,
-};
+// ---- CATÁLOGO UNIFICADO (fonte única: src/despachos_catalog.js) ----
+const _despachosCatalog = (typeof DespachosCatalog !== 'undefined') ? DespachosCatalog : null;
+const DESPACHOS = _despachosCatalog ? _despachosCatalog.getDespachosMap() : {};
+const TIPO_LABELS = _despachosCatalog ? _despachosCatalog.getTipoLabelsMap() : {};
+const FATO_OPTIONS = _despachosCatalog ? _despachosCatalog.getFatoOptions() : [];
+const CUSTOM_RULES_MAX = 30;
+const EXTERNAL_UNITS_MAX = 10;
 
-const TIPO_LABELS = {
-  fato_atipico: 'Fato Atípico',
-  vitima_nao_representar: 'Vítima não quer representar',
-  pericia: 'Perícia',
-  dp_om_atribuicao: 'DP com atribuição',
-  decidir_posteriormente: 'Decidir Posterior.',
-  investigacao: 'Investigação',
-  estelionato: 'Estelionato',
-  estelionato_insignificancia: 'Estelionato - Insignificância',
-  queixa: 'Queixa',
-  jec_incondicionada: 'JEC-incond.',
-  jec_condicionada: 'JEC-cond.',
-  oitivas_preliminares: 'Oitivas Prelim.',
-  desacordo_comercial: 'Desacordo Comercial',
-  fraude: 'Fraude',
-  estelionato_atribuicao: 'Estelionato (Atribuição)',
-  conflito_visitacao: 'Conflito Visitação',
-  devolucao_veiculo: 'Devolução Veículo',
-  cnh_sem_perigo: 'CNH sem perigo',
-  oitivas_preliminares_testemunha: 'Oitivas Prelim.-Testemunha',
-  instaurar_ip: 'Instaurar IP',
-  imagens: 'Imagens',
-  aguardar_outro_elemento: 'Aguardar outro elemento',
-  rel_invest_sem_autoria: 'Rel. Invest. s/ Autoria',
+const DEFAULT_AUTOMATION_PREFS = {
+  autoAnalyze: true,
+  autoDestinatario: true,
+  autoSalvar: true,
+  autoResolver: false,
+  autoNext: false,
+  autoDetectBo: true
 };
-
-const FATO_OPTIONS = [
-  { value: 'fato_atipico', label: 'FATO ATÍPICO' },
-  { value: 'vitima_nao_representar', label: 'VÍTIMA NÃO QUER REPRESENTAR' },
-  { value: 'pericia', label: 'PERÍCIA' },
-  { value: 'dp_om_atribuicao', label: 'DP COM ATRIBUIÇÃO' },
-  { value: 'decidir_posteriormente', label: 'DECIDIR POSTERIORMENTE' },
-  { value: 'investigacao', label: 'INVESTIGAÇÃO' },
-  { value: 'estelionato', label: 'ESTELIONATO' },
-  { value: 'estelionato_insignificancia', label: 'ESTELIONATO - INSIGNIFICÂNCIA' },
-  { value: 'queixa', label: 'QUEIXA' },
-  { value: 'jec_incondicionada', label: 'JEC-INCONDICIONADA' },
-  { value: 'jec_condicionada', label: 'JEC-CONDICIONADA' },
-  { value: 'oitivas_preliminares', label: 'OITIVAS PRELIMINARES-VÍTIMA' },
-  { value: 'oitivas_preliminares_testemunha', label: 'OITIVAS PRELIMINARES-TESTEMUNHA' },
-  { value: 'desacordo_comercial', label: 'DESACORDO COMERCIAL' },
-  { value: 'fraude', label: 'FRAUDE' },
-  { value: 'estelionato_atribuicao', label: 'ESTELIONATO (ATRIBUIÇÃO)' },
-  { value: 'conflito_visitacao', label: 'CONFLITO VISITAÇÃO' },
-  { value: 'devolucao_veiculo', label: 'DEVOLUÇÃO VEÍCULO' },
-  { value: 'cnh_sem_perigo', label: 'CNH SEM PERIGO' },
-  { value: 'instaurar_ip', label: 'INSTAURAR IP' },
-  { value: 'imagens', label: 'IMAGENS' },
-  { value: 'aguardar_outro_elemento', label: 'AGUARDAR OUTRO ELEMENTO' },
-  { value: 'rel_invest_sem_autoria', label: 'REL. INVEST. S/ AUTORIA' },
-];
 
 const DEFAULT_GEMINI_MODEL = 'gemini-1.5-flash-002';
 
@@ -147,14 +36,37 @@ const STEP_FRAME_TYPE = {
 
 let rules = [];
 let customRules = [];
+let externalUnits = [];
+let selectedExternalUnitCode = '';
+let suggestedExternalUnitCode = '';
 let logs = [];
+let automationPrefs = Object.assign({}, DEFAULT_AUTOMATION_PREFS);
 let currentTipo = null;
 let currentDespacho = null;
+let currentDespachoOriginal = null;
+let currentProfile = null;
 let currentPolicial = null;
 let currentResumoIA = null;
 let currentRelatoText = '';
 let currentFatos = '';
+let currentBoNumber = '';
+let currentSuggestions = [];
+let currentAlertas = [];
 let isAutoMode = false;
+let isStartingFlow = false;
+let isAnalyzing = false;
+let isAdapting = false;
+let isPipelineRunning = false;
+let pipelineAbortRequested = false;
+let sessionProcessedCount = 0;
+let currentFlowRunId = 0;
+let activeAnalysisRunId = 0;
+let step1DoneRunId = -1;
+let step2DoneRunId = -1;
+let injectedTabId = null;
+const injectedFramesByTab = new Map();
+let detectedBoPending = null;
+const pendingStepWaiters = new Map();
 
 // Estado Multiprovedor de IA
 let activeProvider = 'gemini';
@@ -459,6 +371,16 @@ function loadAiConfigUI() {
   updateActiveAiBadge();
 }
 
+function formatResumoHtml(text) {
+  return escapeHtml(text || '')
+    .replace(/\*\*([^*\n]+?)\*\*/g, '<strong>$1</strong>')
+    .replace(/\n/g, '<br>');
+}
+
+function stripResumoMarkdown(text) {
+  return String(text || '').replace(/\*\*([^*\n]+?)\*\*/g, '$1');
+}
+
 let _renderCount = 0;
 function renderAnalysisBox(fatos, resumo, state, message) {
   _renderCount++;
@@ -468,8 +390,8 @@ function renderAnalysisBox(fatos, resumo, state, message) {
 
   const stateClass = state ? ' ' + state : '';
   const resumoHtml = resumo
-    ? `<div class="analysis-resumo analysis-resumo-inline">${escapeHtml(resumo)}</div>`
-    : `<div class="analysis-resumo analysis-resumo-inline${stateClass}">${escapeHtml(message || 'Aguardando geração da análise...')}</div>`;
+    ? `<div class="analysis-resumo analysis-resumo-inline">${formatResumoHtml(resumo)}</div>`
+    : `<div class="analysis-resumo analysis-resumo-inline${stateClass}">${formatResumoHtml(message || 'Aguardando geração da análise...')}</div>`;
 
   document.getElementById('analysisBox').innerHTML = resumoHtml;
 
@@ -481,7 +403,7 @@ function renderAnalysisBox(fatos, resumo, state, message) {
       copyBtn.parentNode.replaceChild(newCopyBtn, copyBtn);
       
       newCopyBtn.addEventListener('click', () => {
-        navigator.clipboard.writeText(resumo)
+        navigator.clipboard.writeText(stripResumoMarkdown(resumo))
           .then(() => {
             const originalHtml = newCopyBtn.innerHTML;
             newCopyBtn.innerHTML = '✓ Copiado!';
@@ -701,9 +623,22 @@ function initMarkItDownUI() {
 }
 
 /**
- * Função principal para gerar o resumo do BO usando o Provedor de IA ativo e MarkItDown.
+ * Função principal para gerar o resumo do BO usando o Provedor de IA ativo (fallback legado).
  */
 async function gerarResumoRelatoIA(documentoMarkdownOuTexto, fatos) {
+  const unified = await gerarAnaliseUnificadaIA(documentoMarkdownOuTexto, fatos, {
+    boNumber: currentBoNumber,
+    hasDecidirPosteriormente: hasDecidirPosteriormenteNoBO(currentRelatoText || documentoMarkdownOuTexto),
+    fallbackTipo: currentTipo
+  });
+  if (!unified.ok) return unified;
+  return { ok: true, resumo: unified.resumo, analise: unified };
+}
+
+/**
+ * Executa análise unificada (Resumo + Alertas + Top 1-3 Sugestões de Despacho) em 1 única chamada de IA.
+ */
+async function gerarAnaliseUnificadaIA(documentoMarkdownOuTexto, fatos, context = {}) {
   const currentKey = providerKeys[activeProvider] || '';
   const providerConfig = (typeof getProviderConfig === 'function')
     ? getProviderConfig(activeProvider)
@@ -713,11 +648,11 @@ async function gerarResumoRelatoIA(documentoMarkdownOuTexto, fatos) {
     return {
       ok: false,
       skipped: true,
-      message: `Configure a chave de API do ${providerConfig.name} em ⚙ REGRAS para gerar a análise automaticamente.`
+      message: `Configure a chave de API do ${providerConfig.name} em ⚙ REGRAS para análise e sugestão inteligente de despachos.`
     };
   }
 
-  let textoDoc = (documentoMarkdownOuTexto || '').trim();
+  const textoDoc = (documentoMarkdownOuTexto || '').trim();
   if (!textoDoc || textoDoc.length < 20) {
     return { ok: false, skipped: true, message: 'Nenhum texto estruturado encontrado na página do BO para análise IA.' };
   }
@@ -727,37 +662,36 @@ async function gerarResumoRelatoIA(documentoMarkdownOuTexto, fatos) {
     ? normalizeDeprecatedModel(activeProvider, rawModel)
     : rawModel;
 
-  addLog(`Enviando relato do BO (${textoDoc.length} chars) para ${providerConfig.name} (${currentModel})...`, 'info');
-  console.log(`[Despacho IA] Enviando para ${providerConfig.name} [${currentModel}] (${textoDoc.length} chars)`);
+  const catalogForAI = _despachosCatalog ? _despachosCatalog.buildCatalogForAI(customRules) : [];
+  const validCodesSet = new Set(catalogForAI.map(item => item.codigo));
+  const validExtUnits = getValidExternalUnits();
+  const validExtCodesSet = new Set(validExtUnits.map(u => u.codigo));
 
-  const systemInstruction = `Você é um analista sênior de inteligência policial especialista em Boletins de Ocorrência do sistema SISP (Polícia Civil de Santa Catarina).
-Sua tarefa primordial é ler o documento estruturado do Boletim de Ocorrência em Markdown e PRODUZIR UMA SÍNTESE EXTREMAMENTE COMPLETA E RICA EM DETALHES DA NARRATIVA DOS FATOS (focando obrigatoriamente no texto situado entre "Relato Individual" e "Outras Informações").
+  let builtPrompt;
+  if (typeof BoAnalyzer !== 'undefined' && typeof BoAnalyzer.buildUnifiedAnalysisPrompt === 'function') {
+    builtPrompt = BoAnalyzer.buildUnifiedAnalysisPrompt({
+      markdownDoc: textoDoc,
+      fatos: fatos || '',
+      catalogForAI,
+      externalUnits: validExtUnits,
+      hasDecidirPosteriormente: !!context.hasDecidirPosteriormente
+    });
+  } else {
+    builtPrompt = {
+      systemInstruction: 'Você é um analista policial. Resuma o BO em um parágrafo único iniciando com "o BO-...".',
+      prompt: textoDoc.slice(0, 24000)
+    };
+  }
 
-DIRETRIZES OBRIGATÓRIAS DE SÍNTESE POLICIAL:
-1. FOCO OBRIGATÓRIO NO RELATO INDIVIDUAL:
-   - O texto localizado entre "Relato Individual" e "Outras Informações" contém o depoimento e a narrativa da vítima/comunicante.
-   - É OBRIGATÓRIO resumir toda a dinâmica detalhada: como os fatos começaram, as mensagens/ligações, propostas, abordagem do autor, o engano ou ameaça, valores transferidos/subtraídos, chaves PIX, contas de favorecidos, produtos, cartões e como o delito se consumou.
-2. ESTRUTURAÇÃO DO PARÁGRAFO:
-   - Inicie obrigatoriamente com o padrão: "o BO-[NÚMERO DO BO]" (ex: "o BO-00614.2026.0030318" ou o número do registro constante no documento).
-   - Mantenha tudo em um PARÁGRAFO ÚNICO, contínuo, denso e bem articulado.
-   - Informe os fatos comunicados, data, horário, local/endereço, o comunicante, a(s) vítima(s), o(s) autor(es) (se identificados), a dinâmica completa extraída do Relato Individual e as providências.
-3. RIQUEZA DE DETALHES E PRECISÃO:
-   - Não gere resumos telegráficos ou com poucas palavras. Explique claramente o que aconteceu com base no Relato Individual.
-   - Se autor ou testemunhas forem desconhecidos ou não citados, não os mencione. Nunca invente dados ausentes no documento.
-4. Conclua sempre com ponto final.`;
-
-  const prompt = `### BOLETIM DE OCORRÊNCIA ESTRUTURADO (MARKDOWN):
----
-${textoDoc.slice(0, 24000)}
----`;
+  addLog(`Analisando BO (${textoDoc.length} chars) com ${providerConfig.name} (${currentModel})...`, 'info');
 
   try {
     const result = await callAIProvider({
       provider: activeProvider,
       model: currentModel,
       apiKey: currentKey,
-      prompt: prompt,
-      systemInstruction: systemInstruction,
+      prompt: builtPrompt.prompt,
+      systemInstruction: builtPrompt.systemInstruction,
       enableWebSearch: enableWebSearch && !!providerConfig.supportsGrounding,
       temperature: 0.1,
       maxTokens: 4096,
@@ -766,7 +700,24 @@ ${textoDoc.slice(0, 24000)}
       }
     });
 
-    return { ok: true, resumo: result.text };
+    const parsed = (typeof BoAnalyzer !== 'undefined' && typeof BoAnalyzer.parseUnifiedAnalysisResponse === 'function')
+      ? BoAnalyzer.parseUnifiedAnalysisResponse(result.rawText || result.text, validCodesSet, {
+          boNumber: context.boNumber || currentBoNumber || '',
+          fatos: fatos || '',
+          hasDecidirPosteriormente: !!context.hasDecidirPosteriormente,
+          fallbackTipo: context.fallbackTipo || currentTipo || null,
+          validExternalCodes: validExtCodesSet
+        })
+      : {
+          parsedJson: false,
+          numero_bo: context.boNumber || '',
+          fato_principal: fatos || '',
+          resumo: result.text,
+          alertas: [],
+          sugestoes: []
+        };
+
+    return Object.assign({ ok: true }, parsed);
   } catch (err) {
     const msg = err.formattedMessage || err.message || 'Erro de comunicação com a IA.';
     throw new Error(msg);
@@ -833,7 +784,10 @@ async function initApp() {
   chrome.storage.local.get([
     'rules',
     'customRules',
+    'externalUnits',
     'logs',
+    'automationPrefs',
+    'automationPrefsV31Migrated',
     'googleApiKey',
     'geminiModel',
     'activeProvider',
@@ -844,7 +798,14 @@ async function initApp() {
     // Garante que rules, customRules e logs sejam sempre arrays
     rules = Array.isArray(data.rules) ? data.rules : [];
     customRules = Array.isArray(data.customRules) ? data.customRules : [];
+    externalUnits = Array.isArray(data.externalUnits) ? data.externalUnits : [];
     logs = Array.isArray(data.logs) ? data.logs : [];
+    automationPrefs = Object.assign({}, DEFAULT_AUTOMATION_PREFS, (data.automationPrefs && typeof data.automationPrefs === 'object') ? data.automationPrefs : {});
+    if (!data.automationPrefsV31Migrated) {
+      automationPrefs.autoAnalyze = true;
+      automationPrefs.autoDetectBo = true;
+      chrome.storage.local.set({ automationPrefs, automationPrefsV31Migrated: true });
+    }
 
     // Migração e carregamento transparente de Multiprovedores
     activeProvider = data.activeProvider || 'gemini';
@@ -880,10 +841,13 @@ async function initApp() {
 
     try {
       loadAiConfigUI();
+      loadAutomationPrefsUI();
       renderRules();
+      renderExternalUnits();
       renderCustomRules();
       updateCustomRulesMenu();
       renderLogs();
+      updateExecuteButtonLabel();
       checkTab();
     } catch (err) {
       console.error('[Despacho IA] Erro na inicialização da UI:', err);
@@ -908,16 +872,26 @@ function handleContentEvent(type, payload) {
   }
 
   if (type === 'LOG') addLog(payload.msg, payload.level);
-  if (type === 'STEP_DONE') onStepDone(payload.step);
+  if (type === 'STEP_DONE') {
+    resolveStepWaiter(payload.step, { ok: true, payload });
+    onStepDone(payload.step);
+  }
   if (type === 'STEP_ERROR') {
+    if (payload.step === 2 && step2DoneRunId === currentFlowRunId) {
+      return;
+    }
+    resolveStepWaiter(payload.step, { ok: false, msg: payload.msg || 'Erro desconhecido' });
     addLog(`Erro passo ${payload.step}: ${payload.msg}`, 'error');
     setStatus(payload.msg, 'error');
+  }
+  if (type === 'BO_CHANGED') {
+    onBoChangedInSisp(payload);
   }
 }
 
 // Listen for events from content script directly (MV3)
 chrome.runtime.onMessage.addListener(msg => {
-  if (msg && (msg.type === 'LOG' || msg.type === 'STEP_DONE' || msg.type === 'STEP_ERROR')) {
+  if (msg && (msg.type === 'LOG' || msg.type === 'STEP_DONE' || msg.type === 'STEP_ERROR' || msg.type === 'BO_CHANGED')) {
     handleContentEvent(msg.type, msg);
   }
 });
@@ -938,6 +912,23 @@ async function checkTab() {
   const tab = await findTargetTab();
   if (!tab) { setStatus('SISP não encontrado', 'warn'); return; }
   setStatus('SISP detectado ✓', 'success');
+  tryAutoAnalyzeOpenBoOnInit(tab);
+}
+
+// Se o BO já estiver aberto no SISP ao abrir o painel, gera o resumo automaticamente (silencioso se estiver só na lista)
+async function tryAutoAnalyzeOpenBoOnInit(tab) {
+  if (!tab || isAnalyzing || isAutoMode || isPipelineRunning || currentResumoIA) return;
+  if (!automationPrefs.autoAnalyze || !automationPrefs.autoDetectBo) return;
+  const hasAiKey = !!(providerKeys[activeProvider] && providerKeys[activeProvider].trim());
+  if (!hasAiKey) return;
+
+  try {
+    const doc = await extractBoDocumentFromTab(tab, { skipStep2: true, maxWaitMs: 1200 });
+    if (doc && doc.quality && doc.quality.isValid && !isAnalyzing && !isAutoMode && !isPipelineRunning && !currentResumoIA) {
+      addLog(`BO já aberto detectado (${doc.boNum || 'SISP'}) — gerando resumo automaticamente...`, 'info');
+      await runUnifiedBoAnalysis({ skipStep2: true, maxWaitMs: 2500 });
+    }
+  } catch (e) {}
 }
 
 // Find the SISP tab regardless of window (prioritizes sisp.ciasc.sc.gov.br)
@@ -999,11 +990,9 @@ async function findTargetTab() {
 }
 
 // Injeta scripts frame por frame para que um iframe bloqueado nunca impeça os iframes LIST/FORM
-async function injectScriptsInTabFrames(tabId) {
-  const files = ['src/markitdown_engine.js', 'src/markitdown_cleaner.js', 'content.js'];
-  let frames = null;
+async function getTabFramesSafe(tabId) {
   try {
-    frames = await new Promise(resolve => {
+    return await new Promise(resolve => {
       chrome.webNavigation.getAllFrames({ tabId }, result => {
         if (chrome.runtime.lastError) {
           resolve(null);
@@ -1013,25 +1002,42 @@ async function injectScriptsInTabFrames(tabId) {
       });
     });
   } catch (e) {
-    frames = null;
+    return null;
   }
+}
+
+async function injectScriptsInTabFrames(tabId, options = {}) {
+  const files = ['src/despachos_catalog.js', 'src/markitdown_engine.js', 'src/markitdown_cleaner.js', 'content.js'];
+  const frames = options.frames || await getTabFramesSafe(tabId);
+  const frameIdFilter = Array.isArray(options.frameIds) ? new Set(options.frameIds) : null;
+
+  if (!injectedFramesByTab.has(tabId)) {
+    injectedFramesByTab.set(tabId, new Set());
+  }
+  const trackedSet = injectedFramesByTab.get(tabId);
 
   if (frames && frames.length > 0) {
     const eligible = frames.filter(f => {
       const u = f.url || '';
-      return !u.startsWith('chrome://') && !u.startsWith('chrome-extension://');
+      if (u.startsWith('chrome://') || u.startsWith('chrome-extension://')) return false;
+      if (frameIdFilter && !frameIdFilter.has(f.frameId)) return false;
+      return true;
     });
+    let injectedCount = 0;
     await Promise.allSettled(eligible.map(async frame => {
       try {
         await chrome.scripting.executeScript({
           target: { tabId, frameIds: [frame.frameId] },
           files
         });
+        trackedSet.add(frame.frameId);
+        injectedCount++;
       } catch (e) {
         console.warn(`[Popup] Falha ao injetar no frame ${frame.frameId} (${frame.url || 'sem url'}):`, e.message);
       }
     }));
-    return;
+    injectedTabId = tabId;
+    return { injectedCount, totalEligible: eligible.length };
   }
 
   try {
@@ -1039,9 +1045,47 @@ async function injectScriptsInTabFrames(tabId) {
       target: { tabId, allFrames: true },
       files
     });
+    injectedTabId = tabId;
+    return { injectedCount: 1, totalEligible: 1 };
   } catch (e) {
     console.warn('[Popup] Falha ao injetar script (allFrames fallback):', e.message);
+    return { injectedCount: 0, totalEligible: 0 };
   }
+}
+
+async function ensureTabFramesInjected(tabId, forceAll = false) {
+  const frames = await getTabFramesSafe(tabId);
+  if (!frames || frames.length === 0) {
+    return await injectScriptsInTabFrames(tabId, { frames });
+  }
+
+  const eligible = frames.filter(f => {
+    const u = f.url || '';
+    return !u.startsWith('chrome://') && !u.startsWith('chrome-extension://');
+  });
+
+  if (forceAll) {
+    injectedFramesByTab.set(tabId, new Set());
+    return await injectScriptsInTabFrames(tabId, { frames: eligible });
+  }
+
+  const knownSet = injectedFramesByTab.get(tabId);
+  const topAlive = (knownSet && knownSet.size > 0) ? await pingTabFast(tabId) : false;
+
+  if (!topAlive || !knownSet) {
+    injectedFramesByTab.set(tabId, new Set());
+    return await injectScriptsInTabFrames(tabId, { frames: eligible });
+  }
+
+  const missingIds = eligible
+    .filter(f => !knownSet.has(f.frameId))
+    .map(f => f.frameId);
+
+  if (missingIds.length === 0) {
+    return { injectedCount: 0, totalEligible: eligible.length };
+  }
+
+  return await injectScriptsInTabFrames(tabId, { frames: eligible, frameIds: missingIds });
 }
 
 // Executa uma função em cada frame individualmente para que um iframe bloqueado não impeça os demais
@@ -1089,6 +1133,81 @@ async function executeInAllFrames(tabId, func) {
   }
 }
 
+async function pingTabFast(tabId, timeoutMs = 250) {
+  return new Promise(resolve => {
+    let settled = false;
+    const timer = setTimeout(() => {
+      if (!settled) { settled = true; resolve(false); }
+    }, timeoutMs);
+    try {
+      chrome.tabs.sendMessage(tabId, { type: 'PING' }, resp => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        if (chrome.runtime.lastError || !resp || !resp.ok) {
+          resolve(false);
+          return;
+        }
+        resolve(true);
+      });
+    } catch (e) {
+      if (!settled) { settled = true; clearTimeout(timer); resolve(false); }
+    }
+  });
+}
+
+async function dispatchDirectToAllFrames(tabId, cmd) {
+  const frames = await getTabFramesSafe(tabId);
+  if (!frames || frames.length === 0) {
+    const acked = await new Promise(resolve => {
+      try {
+        chrome.tabs.sendMessage(tabId, cmd, resp => {
+          if (chrome.runtime.lastError || !resp) {
+            resolve(null);
+            return;
+          }
+          resolve(resp);
+        });
+      } catch (e) {
+        resolve(null);
+      }
+    });
+    return {
+      ok: !!acked,
+      sentTo: 1,
+      ackedCount: acked ? 1 : 0,
+      frameUrls: [],
+      frameTypes: acked && acked.frameType ? [acked.frameType] : []
+    };
+  }
+
+  let ackedCount = 0;
+  const frameTypes = [];
+  const frameUrls = frames.map(f => f.url || '');
+
+  await Promise.all(frames.map(frame => new Promise(resolve => {
+    try {
+      chrome.tabs.sendMessage(tabId, cmd, { frameId: frame.frameId }, resp => {
+        if (!chrome.runtime.lastError && resp) {
+          ackedCount++;
+          if (resp.frameType) frameTypes.push(resp.frameType);
+        }
+        resolve();
+      });
+    } catch (e) {
+      resolve();
+    }
+  })));
+
+  return {
+    ok: ackedCount > 0,
+    sentTo: frames.length,
+    ackedCount,
+    frameUrls,
+    frameTypes
+  };
+}
+
 async function sendToTab(type, extra) {
   const tab = await findTargetTab();
   if (!tab) {
@@ -1096,9 +1215,11 @@ async function sendToTab(type, extra) {
     return null;
   }
 
-  // SEMPRE injeta os content scripts frame a frame para garantir que estejam presentes
-  await injectScriptsInTabFrames(tab.id);
-  await sleep(100);
+  // Garante injeção em todos os frames (inclusive iframes recém-criados pelo SISP)
+  const inj = await ensureTabFramesInjected(tab.id, false);
+  if (inj && inj.injectedCount > 0) {
+    await sleep(120);
+  }
 
   const cmd = Object.assign({ type }, extra);
 
@@ -1107,30 +1228,29 @@ async function sendToTab(type, extra) {
     return await sendToAllFramesForResponse(tab.id, cmd);
   }
 
-  // Roteamento geral via background
+  // Envio direto para todos os frames com contagem de ACK e retry automático
   const frameType = STEP_FRAME_TYPE[type] || 'ANY';
   addLog(`Enviando ${type} (${frameType})...`, 'info');
 
-  return new Promise(resolve => {
-    chrome.runtime.sendMessage({
-      type: 'SEND_TO_FRAME_TYPE',
-      tabId: tab.id,
-      frameType: frameType,
-      cmd: cmd
-    }, response => {
-      if (chrome.runtime.lastError) {
-        console.warn('[Popup] Erro ao enviar para background:', chrome.runtime.lastError.message);
-      } else if (response && typeof response.sentTo === 'number') {
-        if (type === 'DEBUG_DOM') {
-          const urls = (response.frameUrls || []).map(u => (u || '(sem url)').slice(0, 80)).join(' | ');
-          addLog(`Aba: ${(tab.url || '').slice(0, 80)} — ${response.sentTo} frame(s): ${urls}`, 'info');
-        } else if (type === 'STEP1_CLICK_BO' && response.sentTo <= 1) {
-          addLog(`Apenas ${response.sentTo} frame detectado na aba (${(tab.url || '').slice(0, 70)}). Verifique se a lista de Despachos está aberta.`, 'warning');
-        }
-      }
-      resolve(response);
-    });
-  });
+  let response = await dispatchDirectToAllFrames(tab.id, cmd);
+
+  if (!response.ok) {
+    addLog(`Sem resposta dos frames para ${type} — reinjetando e tentando novamente...`, 'warning');
+    await ensureTabFramesInjected(tab.id, true);
+    await sleep(180);
+    response = await dispatchDirectToAllFrames(tab.id, cmd);
+  }
+
+  if (response && typeof response.sentTo === 'number') {
+    if (type === 'DEBUG_DOM') {
+      const urls = (response.frameUrls || []).map(u => (u || '(sem url)').slice(0, 80)).join(' | ');
+      addLog(`Aba: ${(tab.url || '').slice(0, 80)} — ${response.sentTo} frame(s), ${response.ackedCount} ACK: ${urls}`, 'info');
+    } else if (type === 'STEP1_CLICK_BO' && response.sentTo <= 1) {
+      addLog(`Apenas ${response.sentTo} frame detectado na aba (${(tab.url || '').slice(0, 70)}). Verifique se a lista de Despachos está aberta.`, 'warning');
+    }
+  }
+
+  return response;
 }
 
 // Poll all frames for STEP3_ANALYZE (needs actual response with 'tipo')
@@ -1193,6 +1313,9 @@ function resetStep5Button() {
 }
 
 function hasDecidirPosteriormenteNoBO(texto) {
+  if (_despachosCatalog && typeof _despachosCatalog.hasDecidirPosteriormenteNoBO === 'function') {
+    return _despachosCatalog.hasDecidirPosteriormenteNoBO(texto);
+  }
   if (!texto || typeof texto !== 'string') return false;
   const norm = texto.normalize('NFC').replace(/\s+/g, ' ');
   const idxOutras = norm.search(/outras\s+informa[cç][oõ]es\s*:?/i);
@@ -1207,15 +1330,629 @@ function updateDecidirPosteriormenteVisibility(detected) {
   sec.classList.toggle('hidden', !detected);
 }
 
+// ---- AUTOMAÇÃO CONFIGURÁVEL (Opção C) ----
+function applyAutomationCoherence(changedKey) {
+  if (changedKey === 'autoNext' && automationPrefs.autoNext) {
+    automationPrefs.autoResolver = true;
+    automationPrefs.autoSalvar = true;
+  } else if (changedKey === 'autoResolver' && automationPrefs.autoResolver) {
+    automationPrefs.autoSalvar = true;
+  } else if (changedKey === 'autoSalvar' && !automationPrefs.autoSalvar) {
+    automationPrefs.autoResolver = false;
+    automationPrefs.autoNext = false;
+  } else if (changedKey === 'autoResolver' && !automationPrefs.autoResolver) {
+    automationPrefs.autoNext = false;
+  }
+}
+
+function updateExternalForwardUI(insertedReady) {
+  const row = document.getElementById('externalForwardRow');
+  const btn = document.getElementById('btnEncaminharExterno');
+  const pill6 = document.getElementById('pillStep6');
+  const btnM6 = document.getElementById('btnM6');
+  const isExternal = !!(currentProfile && currentProfile.fluxo === 'externo');
+
+  if (row) row.classList.toggle('hidden', !isExternal);
+  if (btn) {
+    btn.disabled = isPipelineRunning;
+    if (typeof insertedReady === 'boolean') {
+      btn.classList.toggle('ready', isExternal && insertedReady);
+    } else if (!isExternal) {
+      btn.classList.remove('ready');
+    }
+    btn.textContent = automationPrefs.autoResolver
+      ? '📤 Encaminhar externamente + Resolver'
+      : '📤 Encaminhar externamente';
+  }
+  if (btnM6) {
+    btnM6.textContent = isExternal ? '⑥ Encaminhar' : '⑥ Salvar';
+  }
+  if (pill6 && !isPipelineRunning) {
+    pill6.textContent = isExternal ? '⑥ Encaminhar' : '⑥ Salvar';
+  }
+}
+
+function saveAutomationPrefs() {
+  chrome.storage.local.set({ automationPrefs });
+  updateAutomationSummary();
+  updateExecuteButtonLabel();
+  updateExternalForwardUI();
+}
+
+function updateAutomationSummary() {
+  const summaryEl = document.getElementById('automationSummary');
+  if (!summaryEl) return;
+  const parts = [];
+  if (automationPrefs.autoAnalyze) parts.push('Analisar');
+  if (automationPrefs.autoDestinatario) parts.push('Dest.');
+  if (automationPrefs.autoSalvar) parts.push('Salvar');
+  if (automationPrefs.autoResolver) parts.push('Resolver');
+  if (automationPrefs.autoNext) parts.push('Próximo');
+  summaryEl.textContent = parts.length > 0
+    ? `⚙ Automação: ${parts.join(' • ')}`
+    : '⚙ Automação: Manual';
+}
+
+function loadAutomationPrefsUI() {
+  const map = {
+    chkAutoAnalyze: 'autoAnalyze',
+    chkAutoDestinatario: 'autoDestinatario',
+    chkAutoSalvar: 'autoSalvar',
+    chkAutoResolver: 'autoResolver',
+    chkAutoNext: 'autoNext',
+    chkAutoDetectBo: 'autoDetectBo'
+  };
+  Object.keys(map).forEach(id => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    const key = map[id];
+    el.checked = !!automationPrefs[key];
+    if (!el.dataset.bound) {
+      el.dataset.bound = '1';
+      el.addEventListener('change', () => {
+        automationPrefs[key] = el.checked;
+        applyAutomationCoherence(key);
+        Object.keys(map).forEach(otherId => {
+          const otherEl = document.getElementById(otherId);
+          if (otherEl) otherEl.checked = !!automationPrefs[map[otherId]];
+        });
+        saveAutomationPrefs();
+      });
+    }
+  });
+  updateAutomationSummary();
+}
+
+function updateBoNumberBadge(boNum) {
+  const badge = document.getElementById('boNumberBadge');
+  if (!badge) return;
+  if (boNum) {
+    badge.textContent = `BO ${boNum}`;
+    badge.classList.remove('hidden');
+  } else {
+    badge.textContent = '';
+    badge.classList.add('hidden');
+  }
+}
+
+function updateSessionCounter() {
+  const el = document.getElementById('sessionCounter');
+  if (!el) return;
+  if (sessionProcessedCount > 0) {
+    el.textContent = `${sessionProcessedCount} BO${sessionProcessedCount === 1 ? '' : 's'} processado${sessionProcessedCount === 1 ? '' : 's'} nesta sessão`;
+    el.classList.remove('hidden');
+  } else {
+    el.classList.add('hidden');
+  }
+}
+
+function renderAlerts(alertas) {
+  const container = document.getElementById('alertsContainer');
+  if (!container) return;
+  const list = Array.isArray(alertas) ? alertas : [];
+  if (list.length === 0) {
+    container.innerHTML = '';
+    container.classList.add('hidden');
+    return;
+  }
+  const iconMap = { warning: '⚠', danger: '⛔', info: 'ℹ' };
+  container.innerHTML = list.map(a => {
+    const tipo = (a.tipo === 'warning' || a.tipo === 'danger') ? a.tipo : 'info';
+    return `<span class="alert-chip ${tipo}">${iconMap[tipo]} ${escapeHtml(a.texto)}</span>`;
+  }).join('');
+  container.classList.remove('hidden');
+}
+
+function renderSuggestions(sugestoes) {
+  const section = document.getElementById('aiSuggestionsSection');
+  const listEl = document.getElementById('aiSuggestionsList');
+  if (!section || !listEl) return;
+
+  const list = Array.isArray(sugestoes) ? sugestoes : [];
+  if (list.length === 0) {
+    listEl.innerHTML = '';
+    section.classList.add('hidden');
+    return;
+  }
+
+  listEl.innerHTML = '';
+  list.forEach((s, idx) => {
+    const profile = _despachosCatalog
+      ? _despachosCatalog.resolveExecutionProfile(s.codigo, rules, customRules)
+      : { label: TIPO_LABELS[s.codigo] || s.codigo, fluxo: 'interno', requerDestinatario: false, isCustom: false };
+
+    const badges = [];
+    if (profile.isCustom) badges.push('<span class="profile-badge custom">Personalizado</span>');
+    if (profile.fluxo === 'externo') badges.push('<span class="profile-badge externo">Externo</span>');
+    else if (!profile.requerDestinatario) badges.push('<span class="profile-badge no-dest">Sem dest.</span>');
+
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'suggestion-card' + (s.codigo === currentTipo ? ' selected' : '');
+    btn.dataset.codigo = s.codigo;
+    btn.dataset.rank = String(idx + 1);
+    btn.innerHTML = `
+      <div class="suggestion-card-top">
+        <div class="suggestion-card-title-row">
+          <span class="suggestion-rank">${idx + 1}º</span>
+          <span class="suggestion-card-title">${escapeHtml(profile.label)}</span>
+          ${badges.join('')}
+        </div>
+        <span class="suggestion-card-conf">${s.confianca}%</span>
+      </div>
+      ${s.motivo ? `<div class="suggestion-card-reason">${escapeHtml(s.motivo)}</div>` : ''}
+    `;
+    btn.addEventListener('click', () => {
+      selectDespacho(s.codigo, { preserveScroll: true });
+    });
+    listEl.appendChild(btn);
+  });
+
+  section.classList.remove('hidden');
+}
+
+function getValidExternalUnits() {
+  if (!Array.isArray(externalUnits)) return [];
+  return externalUnits
+    .filter(u => u && typeof u === 'object')
+    .map(u => ({
+      nome: String(u.nome || '').trim(),
+      codigo: String(u.codigo || '').replace(/\D/g, '').trim()
+    }))
+    .filter(u => u.nome && u.codigo);
+}
+
+function findExternalUnitByCode(code) {
+  const clean = String(code || '').replace(/\D/g, '').trim();
+  if (!clean) return null;
+  return getValidExternalUnits().find(u => u.codigo === clean) || null;
+}
+
+function saveExternalUnits() {
+  chrome.storage.local.set({ externalUnits }, () => {
+    console.log('[Despacho IA] Delegacias externas salvas');
+  });
+  updateExternalUnitsCounter();
+  renderExternalUnitsPicker();
+  updateExecuteButtonLabel();
+}
+
+function updateExternalUnitsCounter() {
+  const el = document.getElementById('externalUnitsCounter');
+  if (el) el.textContent = `(${externalUnits.length} de ${EXTERNAL_UNITS_MAX} cadastradas)`;
+  const btn = document.getElementById('btnAddExternalUnit');
+  if (btn) btn.disabled = externalUnits.length >= EXTERNAL_UNITS_MAX;
+}
+
+function renderExternalUnits() {
+  const c = document.getElementById('externalUnitsContainer');
+  if (!c) return;
+  updateExternalUnitsCounter();
+
+  if (!Array.isArray(externalUnits) || externalUnits.length === 0) {
+    c.innerHTML = '<p class="empty-rules-msg">Nenhuma delegacia externa cadastrada.</p>';
+    return;
+  }
+
+  c.innerHTML = '';
+  externalUnits.forEach((unit, i) => {
+    if (!unit) return;
+    const div = document.createElement('div');
+    div.className = 'ext-unit-item';
+    div.innerHTML = `
+      <div class="custom-rule-header">
+        <span class="slot-badge">#${i + 1}</span>
+      </div>
+      <button class="rule-remove eu-remove" data-i="${i}" title="Remover delegacia">×</button>
+      <div class="ext-unit-row">
+        <div class="ext-unit-field">
+          <label>Nome curto</label>
+          <input type="text" class="eu-name" data-i="${i}" placeholder="Ex: DEAM, 1ª DP" value="${escapeHtml(unit.nome || '')}">
+        </div>
+        <div class="ext-unit-field">
+          <label>Código SISP</label>
+          <input type="text" inputmode="numeric" class="eu-code" data-i="${i}" placeholder="Ex: 125" value="${escapeHtml(unit.codigo || '')}">
+        </div>
+      </div>
+    `;
+    c.appendChild(div);
+  });
+
+  c.querySelectorAll('.eu-name').forEach(inp => {
+    inp.addEventListener('input', e => {
+      const idx = +e.target.dataset.i;
+      if (externalUnits[idx]) {
+        externalUnits[idx].nome = e.target.value;
+        saveExternalUnits();
+      }
+    });
+  });
+
+  c.querySelectorAll('.eu-code').forEach(inp => {
+    inp.addEventListener('input', e => {
+      const idx = +e.target.dataset.i;
+      const digits = e.target.value.replace(/\D/g, '');
+      e.target.value = digits;
+      if (externalUnits[idx]) {
+        externalUnits[idx].codigo = digits;
+        saveExternalUnits();
+      }
+    });
+  });
+
+  c.querySelectorAll('.eu-remove').forEach(btn => {
+    btn.addEventListener('click', e => {
+      const idx = +e.currentTarget.dataset.i;
+      const removed = externalUnits[idx];
+      if (removed && removed.codigo && removed.codigo === selectedExternalUnitCode) {
+        selectedExternalUnitCode = '';
+      }
+      externalUnits.splice(idx, 1);
+      saveExternalUnits();
+      renderExternalUnits();
+    });
+  });
+}
+
+function renderExternalUnitsPicker() {
+  const picker = document.getElementById('externalUnitsPicker');
+  const grid = document.getElementById('externalUnitsGrid');
+  if (!picker || !grid) return;
+
+  const isExternal = !!(currentProfile && currentProfile.fluxo === 'externo');
+  if (!isExternal) {
+    picker.classList.add('hidden');
+    grid.innerHTML = '';
+    return;
+  }
+
+  picker.classList.remove('hidden');
+  grid.innerHTML = '';
+
+  const validUnits = getValidExternalUnits();
+  // Se o código selecionado não existe mais na lista, volta para manual
+  if (selectedExternalUnitCode && !validUnits.some(u => u.codigo === selectedExternalUnitCode)) {
+    selectedExternalUnitCode = '';
+  }
+
+  validUnits.forEach(unit => {
+    const isSel = selectedExternalUnitCode === unit.codigo;
+    const isAi = suggestedExternalUnitCode === unit.codigo;
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'ext-unit-chip' + (isSel ? ' selected' : '');
+    btn.title = `${unit.nome} (Código SISP ${unit.codigo})`;
+    btn.innerHTML = `<span class="ext-unit-chip-label">${escapeHtml(unit.codigo)} • ${escapeHtml(unit.nome)}</span>${isAi ? '<span class="ext-unit-ai-badge">IA</span>' : ''}`;
+    btn.addEventListener('click', () => {
+      selectedExternalUnitCode = unit.codigo;
+      renderExternalUnitsPicker();
+      updateExecuteButtonLabel();
+      updateExternalForwardUI();
+    });
+    grid.appendChild(btn);
+  });
+
+  // Chip final "Outra (manual)"
+  const manualBtn = document.createElement('button');
+  manualBtn.type = 'button';
+  manualBtn.className = 'ext-unit-chip' + (!selectedExternalUnitCode ? ' selected' : '');
+  manualBtn.title = 'Inserir o texto e escolher a Delegacia manualmente no SISP';
+  manualBtn.innerHTML = '<span class="ext-unit-chip-label">Outra (manual)</span>';
+  manualBtn.addEventListener('click', () => {
+    selectedExternalUnitCode = '';
+    renderExternalUnitsPicker();
+    updateExecuteButtonLabel();
+    updateExternalForwardUI();
+  });
+  grid.appendChild(manualBtn);
+}
+
+function updateExecuteButtonLabel() {
+  const btn = document.getElementById('btnExecuteFlow');
+  if (!btn) return;
+
+  const profile = currentProfile || (_despachosCatalog && currentTipo ? _despachosCatalog.resolveExecutionProfile(currentTipo, rules, customRules) : null);
+  if (!profile || !profile.despacho) {
+    btn.textContent = '⚡ Inserir despacho';
+    btn.disabled = true;
+    return;
+  }
+
+  btn.disabled = isPipelineRunning;
+  if (profile.pausarAntesDeSalvar) {
+    const chosenUnit = selectedExternalUnitCode ? findExternalUnitByCode(selectedExternalUnitCode) : null;
+    if (chosenUnit) {
+      if (!automationPrefs.autoSalvar) {
+        btn.textContent = `⚡ ${chosenUnit.nome} (${chosenUnit.codigo}) → Inserir unidade + texto`;
+      } else {
+        const tail = ['Encaminhar', 'Sim'];
+        if (automationPrefs.autoResolver) tail.push('Resolver');
+        if (automationPrefs.autoNext) tail.push('Próximo');
+        btn.textContent = `⚡ ${chosenUnit.nome} (${chosenUnit.codigo}) → ${tail.join(' + ')}`;
+      }
+      return;
+    }
+    btn.textContent = '⚡ Inserir (Externo — escolher DP)';
+    return;
+  }
+
+  const actions = ['Inserir'];
+  if (automationPrefs.autoDestinatario && profile.requerDestinatario && profile.policial) {
+    actions.push('Dest.');
+  }
+  if (automationPrefs.autoSalvar) {
+    actions.push('Salvar');
+    if (automationPrefs.autoResolver) {
+      actions.push('Resolver');
+      if (automationPrefs.autoNext) {
+        actions.push('Próximo');
+      }
+    }
+  }
+  btn.textContent = `⚡ ${actions.join(' + ')}`;
+}
+
+function selectDespacho(tipo, opts = {}) {
+  if (!tipo) return;
+  const profile = _despachosCatalog
+    ? _despachosCatalog.resolveExecutionProfile(tipo, rules, customRules)
+    : {
+        tipo,
+        label: TIPO_LABELS[tipo] || tipo,
+        despacho: DESPACHOS[tipo] || '',
+        fluxo: 'interno',
+        requerDestinatario: true,
+        pausarAntesDeSalvar: false,
+        policial: getPolicial(tipo) || '',
+        isCustom: false
+      };
+
+  currentTipo = profile.tipo;
+  currentProfile = profile;
+  currentDespacho = profile.despacho;
+  currentDespachoOriginal = profile.despacho;
+  currentPolicial = profile.policial;
+
+  showSection('secAnalysis');
+  show('despachoSuggestion');
+
+  const tag = document.getElementById('tipoTag');
+  if (tag) tag.textContent = profile.label || tipo;
+
+  const profileBadge = document.getElementById('despachoProfileBadge');
+  if (profileBadge) {
+    if (profile.fluxo === 'externo') {
+      profileBadge.textContent = 'Externo';
+      profileBadge.className = 'profile-badge externo';
+      profileBadge.classList.remove('hidden');
+    } else if (!profile.requerDestinatario) {
+      profileBadge.textContent = 'Sem destinatário';
+      profileBadge.className = 'profile-badge no-dest';
+      profileBadge.classList.remove('hidden');
+    } else if (profile.isCustom) {
+      profileBadge.textContent = 'Personalizado';
+      profileBadge.className = 'profile-badge custom';
+      profileBadge.classList.remove('hidden');
+    } else {
+      profileBadge.classList.add('hidden');
+    }
+  }
+
+  const editor = document.getElementById('despachoEditor');
+  if (editor) editor.value = profile.despacho || '';
+
+  const preview = document.getElementById('despachoPreview');
+  if (preview) preview.textContent = profile.despacho || '';
+
+  const btnRestore = document.getElementById('btnRestoreDespacho');
+  if (btnRestore) btnRestore.classList.add('hidden');
+
+  const destName = document.getElementById('destinatarioName');
+  const destHint = document.getElementById('destinatarioHint');
+  if (destName) {
+    if (profile.fluxo === 'externo') {
+      destName.textContent = 'Encaminhamento Externo';
+    } else if (!profile.requerDestinatario) {
+      destName.textContent = 'Dispensado';
+    } else {
+      destName.textContent = profile.policial || 'Não configurado em ⚙ REGRAS';
+    }
+  }
+  if (destHint) {
+    if (profile.fluxo === 'externo') {
+      const chosen = selectedExternalUnitCode ? findExternalUnitByCode(selectedExternalUnitCode) : null;
+      if (chosen) {
+        destHint.textContent = `Destino selecionado: ${chosen.nome} (Código ${chosen.codigo}) — seleção automática no SISP.`;
+        destHint.className = 'destinatario-hint';
+      } else {
+        destHint.textContent = 'Escolha uma Delegacia abaixo para automatizar tudo, ou use "Outra (manual)" para selecionar no SISP.';
+        destHint.className = 'destinatario-hint warning';
+      }
+      destHint.classList.remove('hidden');
+    } else if (!profile.requerDestinatario) {
+      destHint.textContent = 'Este tipo de despacho pula automaticamente o passo ⑤ Destinatário.';
+      destHint.className = 'destinatario-hint';
+      destHint.classList.remove('hidden');
+    } else if (!profile.policial) {
+      destHint.textContent = 'Configure um policial para este tipo em ⚙ REGRAS para inclusão automática.';
+      destHint.className = 'destinatario-hint warning';
+      destHint.classList.remove('hidden');
+    } else {
+      destHint.classList.add('hidden');
+    }
+  }
+
+  // Atualiza destaque nos cards de sugestão
+  document.querySelectorAll('#aiSuggestionsList .suggestion-card').forEach(card => {
+    card.classList.toggle('selected', card.dataset.codigo === tipo);
+  });
+
+  // Marca 4.1 quando for decidir_posteriormente
+  const btn41 = document.getElementById('btnM4_1_decidir');
+  if (btn41) btn41.classList.toggle('success', tipo === 'decidir_posteriormente');
+
+  updateExecuteButtonLabel();
+  renderExternalUnitsPicker();
+  updateExternalForwardUI(false);
+}
+
+function setPipePillState(stepNum, state, labelOverride) {
+  const pill = document.getElementById('pillStep' + stepNum);
+  if (!pill) return;
+  pill.className = 'pipe-pill' + (state ? ' ' + state : '');
+  if (labelOverride) pill.textContent = labelOverride;
+}
+
+function resetPipelineProgress() {
+  const box = document.getElementById('pipelineProgress');
+  if (box) box.classList.add('hidden');
+  setPipePillState(4, '', '④ Inserir');
+  setPipePillState(5, '', '⑤ Dest.');
+  setPipePillState(6, '', '⑥ Salvar');
+  setPipePillState(7, '', '⑦ Resolver');
+}
+
+function waitForStepResult(stepNum, timeoutMs = 15000) {
+  return new Promise(resolve => {
+    if (pendingStepWaiters.has(stepNum)) {
+      const prev = pendingStepWaiters.get(stepNum);
+      clearTimeout(prev.timer);
+      pendingStepWaiters.delete(stepNum);
+    }
+    const timer = setTimeout(() => {
+      pendingStepWaiters.delete(stepNum);
+      resolve({ ok: false, timeout: true, msg: `Tempo esgotado no passo ${stepNum}` });
+    }, timeoutMs);
+    pendingStepWaiters.set(stepNum, { resolve, timer });
+  });
+}
+
+function resolveStepWaiter(stepNum, result) {
+  if (!pendingStepWaiters.has(stepNum)) return;
+  const waiter = pendingStepWaiters.get(stepNum);
+  clearTimeout(waiter.timer);
+  pendingStepWaiters.delete(stepNum);
+  waiter.resolve(result);
+}
+
+function setResumoCollapsed(collapsed) {
+  const body = document.getElementById('resumoCollapsibleBody');
+  const btn = document.getElementById('btnToggleResumoCollapse');
+  if (body) body.classList.toggle('collapsed', !!collapsed);
+  if (btn) {
+    btn.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
+    btn.textContent = collapsed ? '▾ Expandir' : '▴ Recolher';
+  }
+}
+
+function onBoChangedInSisp(payload) {
+  if (!payload || !payload.hasRelato) return;
+  if (isPipelineRunning || isAnalyzing || isStartingFlow || isAutoMode) return;
+
+  const boNum = (payload.boNumber || '').trim();
+  const isSameBo = !!(boNum && currentBoNumber && boNum === currentBoNumber);
+  if (isSameBo) return;
+  if (!boNum && currentResumoIA) return;
+
+  detectedBoPending = boNum || 'SISP';
+  const banner = document.getElementById('newBoBanner');
+  const bannerText = document.getElementById('newBoBannerText');
+
+  if (automationPrefs.autoDetectBo) {
+    addLog(`Novo BO detectado no SISP (${boNum || 'relato aberto'}) — iniciando análise automática...`, 'info');
+    resetFlowUI();
+    runUnifiedBoAnalysis({ skipStep2: true });
+    return;
+  }
+
+  if (banner && bannerText) {
+    bannerText.textContent = `🔎 Novo BO detectado: ${boNum || 'relato aberto'}`;
+    banner.classList.remove('hidden');
+  }
+}
+
+function updateCaptureQualityUI(quality, boNum) {
+  const bar = document.getElementById('captureQualityBar');
+  const retryRow = document.getElementById('captureRetryRow');
+  if (!bar) return;
+
+  if (!quality) {
+    bar.textContent = '';
+    bar.className = 'capture-quality-bar hidden';
+    if (retryRow) retryRow.classList.add('hidden');
+    return;
+  }
+
+  if (quality.level === 'complete') {
+    const relLabel = quality.relatoCount === 1 ? '1 relato' : `${quality.relatoCount} relatos`;
+    const parts = ['✓ Captura completa'];
+    if (boNum) parts.push(`BO ${boNum}`);
+    parts.push(`${relLabel} (${(quality.relatoChars || quality.bodyChars || 0).toLocaleString('pt-BR')} chars)`);
+    bar.textContent = parts.join(' • ');
+    bar.className = 'capture-quality-bar complete';
+    if (retryRow) retryRow.classList.add('hidden');
+  } else if (quality.level === 'partial') {
+    const parts = ['⚠ Captura parcial'];
+    if (boNum) parts.push(`BO ${boNum}`);
+    parts.push('sem Relato Individual explícito');
+    bar.textContent = parts.join(' • ');
+    bar.className = 'capture-quality-bar partial';
+    if (retryRow) retryRow.classList.add('hidden');
+  } else {
+    bar.textContent = `⛔ Captura bloqueada • ${quality.reason || 'BO ainda não carregado'}`;
+    bar.className = 'capture-quality-bar invalid';
+    if (retryRow) retryRow.classList.remove('hidden');
+  }
+}
+
+function clearStoredBoCache() {
+  try {
+    chrome.storage.local.remove([
+      '_sispRelatoText',
+      '_sispRelatoMarkdown',
+      '_sispBoNumber',
+      '_sispRelatoTimestamp'
+    ]);
+  } catch (e) {}
+}
+
 function resetFlowUI() {
   hide('secAnalysis');
   hide('secResumoIA');
-  hide('secDestinatario');
   hide('secDone');
   hide('despachoSuggestion');
+  hide('aiSuggestionsSection');
+  hide('alertsContainer');
+  hide('newBoBanner');
   hide('mdDrawer');
   hide('mdTokenBadge');
+  hide('btnRestoreDespacho');
+  hide('captureRetryRow');
+  setResumoCollapsed(false);
+  updateCaptureQualityUI(null, '');
+  updateBoNumberBadge('');
   updateDecidirPosteriormenteVisibility(false);
+  resetPipelineProgress();
 
   const copyBtn = document.getElementById('btnCopyResumo');
   if (copyBtn) {
@@ -1225,26 +1962,46 @@ function resetFlowUI() {
 
   const analysisBox = document.getElementById('analysisBox');
   if (analysisBox) {
-    analysisBox.innerHTML = '<div class="analysis-placeholder">Clique no botão acima para gerar o resumo com IA.</div>';
+    analysisBox.innerHTML = '<div class="analysis-placeholder">Clique em Iniciar ou Analisar para gerar o resumo com IA.</div>';
   }
 
   const sel = document.getElementById('selectManualTipo');
   if (sel) sel.value = '';
 
+  const editor = document.getElementById('despachoEditor');
+  if (editor) editor.value = '';
+
   const dest = document.getElementById('destinatarioName');
   if (dest) dest.textContent = '—';
 
+  const destHint = document.getElementById('destinatarioHint');
+  if (destHint) destHint.classList.add('hidden');
+
+  const sugList = document.getElementById('aiSuggestionsList');
+  if (sugList) sugList.innerHTML = '';
+
   currentTipo = null;
   currentDespacho = null;
+  currentDespachoOriginal = null;
+  currentProfile = null;
   currentPolicial = null;
   currentResumoIA = null;
   currentRelatoText = '';
   currentFatos = '';
+  currentBoNumber = '';
+  currentSuggestions = [];
+  currentAlertas = [];
+  selectedExternalUnitCode = '';
+  suggestedExternalUnitCode = '';
   currentMarkdownDoc = '';
   currentRawDoc = '';
   currentTokenStats = null;
+  detectedBoPending = null;
 
   resetStep5Button();
+  renderExternalUnitsPicker();
+  updateExecuteButtonLabel();
+  updateExternalForwardUI(false);
 
   for (let i = 1; i <= 7; i++) {
     const btnM = document.getElementById('btnM' + i);
@@ -1267,35 +2024,45 @@ function onStepDone(step) {
   }
 
   if (step === 1) {
+    if (step1DoneRunId === currentFlowRunId) return;
+    step1DoneRunId = currentFlowRunId;
     addLog('Aguardando carregamento do BO...', 'info');
     setStatus('Aguardando BO...', 'active');
     if (isAutoMode) {
-      setTimeout(() => { triggerStep2(); }, 150);
+      const runId = currentFlowRunId;
+      setTimeout(() => { triggerStep2(runId); }, 300);
     }
   }
   if (step === 2) {
-    addLog('BO aberto, analisando...', 'info');
+    if (step2DoneRunId === currentFlowRunId) return;
+    step2DoneRunId = currentFlowRunId;
+    addLog('BO aberto, aguardando carregamento do relatório...', 'info');
     if (isAutoMode) {
+      const runId = currentFlowRunId;
       setTimeout(() => {
-        triggerStep3();
-      }, 150);
+        triggerStep3({ runId });
+      }, 450);
     }
   }
   if (step === 4) {
-    showSection('secDestinatario');
-    addLog('Despacho inserido com sucesso no campo de Encaminhamento Interno ✓', 'success');
-    setStatus('Despacho inserido ✓ — adicione destinatário ou salve', 'success');
+    addLog('Despacho inserido com sucesso no SISP ✓', 'success');
+    if (!isPipelineRunning) {
+      setStatus('Despacho inserido ✓ — adicione destinatário ou salve', 'success');
+    }
   }
   if (step === 5) {
-    setStatus('Destinatário adicionado ✓', 'success');
+    if (!isPipelineRunning) setStatus('Destinatário adicionado ✓', 'success');
   }
   if (step === 6) {
-    setStatus('Salvo ✓ — clique em Resolver para finalizar', 'success');
-    addLog('Despacho salvo! Clique em "Resolver" para marcar como resolvido.', 'success');
+    if (!isPipelineRunning) {
+      setStatus('Salvo ✓ — clique em Resolver para finalizar', 'success');
+      addLog('Despacho salvo! Clique em "Resolver" para marcar como resolvido.', 'success');
+    }
   }
   if (step === 7) {
     show('secDone');
-    setStatus('Concluído! ✓', 'success');
+    updateSessionCounter();
+    if (!isPipelineRunning) setStatus('Concluído! ✓', 'success');
   }
 }
 
@@ -1407,157 +2174,261 @@ if (document.getElementById('btnDebugForm')) {
   });
 }
 
-// STEP 1 - Start
+// STEP 1 - Start (unificado com Próximo BO)
+function setStartButtonsBusy(busy) {
+  const btnStart = document.getElementById('btnStart');
+  if (btnStart) {
+    btnStart.disabled = !!busy;
+    btnStart.textContent = busy
+      ? '⟳ Iniciando BO...'
+      : '▶ Iniciar — Abrir e analisar BO';
+  }
+}
+
+async function startBoFlow(modeLabel = 'Iniciando — clicando no primeiro BO') {
+  if (isPipelineRunning || isStartingFlow) return;
+
+  const runId = ++currentFlowRunId;
+  activeAnalysisRunId = runId;
+  isAnalyzing = false;
+  isStartingFlow = true;
+  isAutoMode = true;
+  step1DoneRunId = -1;
+  step2DoneRunId = -1;
+  setStartButtonsBusy(true);
+
+  try {
+    const tab = await findTargetTab();
+    if (runId !== currentFlowRunId) return;
+    if (!tab) {
+      isAutoMode = false;
+      addLog('Acesse o SISP primeiro!', 'error');
+      setStatus('Acesse o SISP', 'error');
+      return;
+    }
+
+    clearStoredBoCache();
+    resetFlowUI();
+    setStatus('Clicando no BO...', 'active');
+    addLog(modeLabel, 'info');
+
+    // Registra o waiter ANTES do envio para evitar race caso STEP_DONE(1) chegue rápido
+    const step1Wait = waitForStepResult(1, 16000);
+    let sendRes = await sendToTab('STEP1_CLICK_BO');
+    if (runId !== currentFlowRunId) return;
+
+    if (!sendRes || !sendRes.ok) {
+      await ensureTabFramesInjected(tab.id, true);
+      await sleep(180);
+      if (runId !== currentFlowRunId) return;
+      sendRes = await sendToTab('STEP1_CLICK_BO');
+    }
+
+    const step1Res = await step1Wait;
+    if (runId !== currentFlowRunId) return;
+
+    if (!step1Res || !step1Res.ok) {
+      addLog('Lista de BOs não respondeu — verificando se já há um BO aberto na tela...', 'info');
+      await runUnifiedBoAnalysis({
+        skipStep2: false,
+        forceOpenSummary: true,
+        maxWaitMs: 8000,
+        runId,
+        force: true
+      });
+    }
+  } finally {
+    if (runId === currentFlowRunId) {
+      isStartingFlow = false;
+      setStartButtonsBusy(false);
+    }
+  }
+}
+
 document.getElementById('btnStart').addEventListener('click', async () => {
   console.log('[Popup] Botão Iniciar clicado');
-  isAutoMode = true;
-  window.scriptsInjected = false; // Reset to force re-verification
-  const tab = await findTargetTab();
-  if (!tab) {
-    addLog('Acesse o SISP primeiro!', 'error');
-    setStatus('Acesse o SISP', 'error');
-    return;
-  }
-  // Reset flow
-  resetFlowUI();
-
-  setStatus('Clicando no BO...', 'active');
-  addLog('Iniciando — clicando no primeiro BO', 'info');
-  await sendToTab('STEP1_CLICK_BO');
+  await startBoFlow('Iniciando — clicando no primeiro BO');
 });
 
+// Banner de novo BO detectado
+const btnAnalyzeDetectedBoEl = document.getElementById('btnAnalyzeDetectedBo');
+if (btnAnalyzeDetectedBoEl) {
+  btnAnalyzeDetectedBoEl.addEventListener('click', async () => {
+    hide('newBoBanner');
+    resetFlowUI();
+    await runUnifiedBoAnalysis({ skipStep2: true });
+  });
+}
+
+// Reanalisar IA
+const btnReanalyzeIAEl = document.getElementById('btnReanalyzeIA');
+if (btnReanalyzeIAEl) {
+  btnReanalyzeIAEl.addEventListener('click', async () => {
+    await runUnifiedBoAnalysis({ skipStep2: false, maxWaitMs: 9000 });
+  });
+}
+
+// Botão de retry quando Quality Gate bloqueia captura vazia/em "Aguarde..."
+const btnRetryOpenSummaryEl = document.getElementById('btnRetryOpenSummary');
+if (btnRetryOpenSummaryEl) {
+  btnRetryOpenSummaryEl.addEventListener('click', async () => {
+    await runUnifiedBoAnalysis({ skipStep2: false, maxWaitMs: 10000, forceOpenSummary: true });
+  });
+}
+
 // STEP 2 - Open BO
-async function triggerStep2() {
+async function triggerStep2(runId) {
+  if (typeof runId === 'number' && runId !== currentFlowRunId) return;
   setStatus('Abrindo BO...', 'active');
   addLog('Clicando no menu do BO', 'info');
   await sendToTab('STEP2_OPEN_BO');
 }
 
-// STEP 3 - Analyze BO
+// STEP 3 - Analyze BO (aguarda conteúdo real do BO, nunca para na casca do portal)
 let _step3Count = 0;
-async function triggerStep3() {
+async function triggerStep3(options = {}) {
+  const runId = (typeof options.runId === 'number') ? options.runId : currentFlowRunId;
+  if (runId !== currentFlowRunId) return;
+
   _step3Count++;
-  setStatus('Analisando BO...', 'active');
-  addLog('Lendo conteúdo do BO', 'info');
+  setStatus('Aguardando SISP carregar o BO...', 'active');
+  addLog('Aguardando carregamento do BO no SISP...', 'info');
   showSection('secAnalysis');
 
-  let res = null;
-  // Tenta analisar o BO por até 5 segundos (50 * 100ms)
-  for (let i = 0; i < 50; i++) {
-    res = await sendToTab('STEP3_ANALYZE');
-    if (res && res.tipo) break;
-    await sleep(100);
-  }
-
-  if (!res) { addLog('Erro ao analisar BO', 'error'); return; }
-
-  // Show suggestion as soon as deterministic analysis finishes
-  currentTipo = res.tipo;
-  currentDespacho = res.despacho;
-  currentPolicial = getPolicial(res.tipo);
-  currentFatos = res.fatos || '';
-  currentResumoIA = null;
-
-  show('despachoSuggestion');
-  updateDespachoUI(res.tipo, res.despacho);
-  addLog(`Tipo identificado: ${TIPO_LABELS[res.tipo] || 'Não identificado'}`, res.tipo ? 'success' : 'warning');
-
-  // ---- PRÉ-EXTRAÇÃO DO RELATO INDIVIDUAL (para agilizar o step 3.1) ----
-  currentRelatoText = res.relato || '';
-
-  // Só busca no storage ou via scripting API se o texto principal estiver vazio ou não contiver "relato individual"
-  if (!currentRelatoText || !/relato\s+individual/i.test(currentRelatoText)) {
-    // Tenta pegar o texto do Relato Individual que o content script cacheou no storage
-    try {
-      const stored = await new Promise(r => chrome.storage.local.get(['_sispRelatoText', '_sispRelatoTimestamp'], r));
-      if (stored._sispRelatoText && /relato\s+individual/i.test(stored._sispRelatoText)) {
-        const age = Date.now() - (stored._sispRelatoTimestamp || 0);
-        if (age < 60000) {
-          currentRelatoText = stored._sispRelatoText;
-          addLog('Relato Individual encontrado via cache do storage!', 'success');
-        }
+  try {
+    let res = null;
+    let lastPartial = null;
+    for (let i = 0; i < 40; i++) {
+      if (runId !== currentFlowRunId) return;
+      res = await sendToTab('STEP3_ANALYZE');
+      if (res && res.hasBoContent && !res.isLoading) {
+        if (res.hasRelato || i >= 8) break;
+        lastPartial = res;
       }
-    } catch(e) {}
+      await sleep(200);
+    }
+    if (runId !== currentFlowRunId) return;
+    if ((!res || !res.hasBoContent) && lastPartial) {
+      res = lastPartial;
+    }
 
-    // Se ainda não tem "Relato Individual", tenta via scripting API
-    if (!/relato\s+individual/i.test(currentRelatoText)) {
-      addLog('Relato não encontrado no frame principal. Buscando em todos os frames...', 'warning');
-      try {
-        const tab = await findTargetTab();
-        
-        if (tab) {
-          const injectionResults = await executeInAllFrames(
-            tab.id,
-            () => document.body ? (document.body.innerText || document.body.textContent || '') : ''
-          );
-          if (injectionResults && injectionResults.length > 0) {
-            for (const frame of injectionResults) {
-              const frameText = (frame.result || '');
-              if (/relato\s+individual/i.test(frameText)) {
-                currentRelatoText = frameText;
-                addLog('Relato Individual encontrado via scripting API!', 'success');
-                break;
-              }
-            }
-          }
-        }
-      } catch(e) {
-        console.error('[Despacho IA] scripting API error:', e);
+    const hasAiKey = !!(providerKeys[activeProvider] && providerKeys[activeProvider].trim());
+
+    if (!res || !res.hasBoContent) {
+      if (!options.deterministicOnly && automationPrefs.autoAnalyze && hasAiKey) {
+        addLog('Aguardando extração direta em todos os frames do BO...', 'info');
+        await runUnifiedBoAnalysis({ skipStep2: false, maxWaitMs: 9000, runId, force: true });
+        return;
       }
+      addLog('Conteúdo do BO ainda não apareceu na tela. Abra o Resumo do BO e tente novamente.', 'warning');
+      setStatus('BO ainda não carregado', 'warn');
+      return;
+    }
+
+    currentFatos = res.fatos || '';
+    currentRelatoText = res.relato || '';
+    if (res.boNumber) {
+      currentBoNumber = res.boNumber;
+      updateBoNumberBadge(currentBoNumber);
+    }
+
+    const detectarDecidirPost = !!(res.hasDecidirPosteriormente || hasDecidirPosteriormenteNoBO(currentRelatoText));
+    updateDecidirPosteriormenteVisibility(detectarDecidirPost);
+    if (detectarDecidirPost) {
+      addLog('Cientificação "Decidir posteriormente" detectada no BO — botão 4.1 habilitado ✓', 'warning');
+    }
+
+    if (res.tipo) {
+      selectDespacho(res.tipo);
+      addLog(`Tipo preliminar (palavras-chave): ${TIPO_LABELS[res.tipo] || res.tipo}`, 'info');
+    } else {
+      showSection('secAnalysis');
+    }
+
+    onStepDone(3);
+
+    // Se auto-analisar com IA estiver habilitado (e não for chamada manual isolada do botão M3), executa análise unificada
+    if (!options.deterministicOnly && automationPrefs.autoAnalyze && hasAiKey) {
+      await runUnifiedBoAnalysis({
+        skipStep2: false,
+        maxWaitMs: 9000,
+        deterministicFallbackTipo: res.tipo || null,
+        hasDecidirPosteriormente: detectarDecidirPost,
+        runId,
+        force: true
+      });
+    } else if (!hasAiKey && !options.deterministicOnly) {
+      showSection('secResumoIA');
+      const cfg = (typeof getProviderConfig === 'function') ? getProviderConfig(activeProvider) : { name: 'IA' };
+      renderAnalysisBox(currentFatos, null, 'warning', `Configure a chave de API do ${cfg.name} em ⚙ REGRAS para análise e sugestão inteligente de despachos.`);
+      setStatus('Análise preliminar concluída — configure a IA para sugestões', 'warn');
+    } else {
+      setStatus('BO analisado — aguardando sua ação', 'success');
+    }
+  } finally {
+    if (runId === currentFlowRunId) {
+      isAutoMode = false;
     }
   }
-
-  // Detecta se o BO possui a cientificação "Decidir posteriormente" em Outras Informações
-  const detectarDecidirPost = !!(res.hasDecidirPosteriormente || hasDecidirPosteriormenteNoBO(currentRelatoText));
-  updateDecidirPosteriormenteVisibility(detectarDecidirPost);
-  if (detectarDecidirPost) {
-    addLog('Cientificação "Decidir posteriormente" detectada no BO — botão 4.1 habilitado ✓', 'warning');
-  }
-
-  if (/relato\s+individual/i.test(currentRelatoText)) {
-    addLog('Relato Individual pré-carregado ✓ — pronto para resumir com IA', 'success');
-  }
-
-  setStatus('BO analisado — aguardando sua ação', 'success');
-  onStepDone(3);
 }
 
-// STEP 3.1 - Resumir com IA (manual)
+// Retorna todas as abas SISP/SSP/SC abertas (prioriza aba ativa e abas mais recentes)
+async function findAllSispTabs(primaryTab) {
+  const byId = new Map();
+  if (primaryTab && typeof primaryTab.id === 'number') {
+    byId.set(primaryTab.id, primaryTab);
+  }
+  try {
+    const tabs = await chrome.tabs.query({
+      url: ['*://*.ciasc.sc.gov.br/*', '*://*.ssp.sc.gov.br/*', '*://*.sc.gov.br/*']
+    });
+    if (Array.isArray(tabs)) {
+      tabs.forEach(t => {
+        if (t && typeof t.id === 'number' && !byId.has(t.id)) {
+          byId.set(t.id, t);
+        }
+      });
+    }
+  } catch (e) {
+    console.warn('[Popup] Erro ao listar abas SISP:', e);
+  }
+  return Array.from(byId.values()).sort((a, b) => {
+    if (primaryTab && a.id === primaryTab.id) return -1;
+    if (primaryTab && b.id === primaryTab.id) return 1;
+    if (!!a.active !== !!b.active) return a.active ? -1 : 1;
+    return (b.id || 0) - (a.id || 0);
+  });
+}
 
-async function triggerStep3_1() {
-  console.log('[Popup] Botão 3.1 Resumir com IA acionado');
-  showSection('secResumoIA');
-  renderAnalysisBox(currentFatos || '', null, '', '⟳ Estruturando relato e gerando resumo com IA...');
-  setStatus('Processando com IA...', 'active');
-  addLog('Extraindo e estruturando dados do BO...', 'info');
-
-  const tab = await findTargetTab();
-  if (!tab) {
-    const err = 'Nenhuma aba do SISP detectada! Abra o SISP para resumir o BO.';
-    renderAnalysisBox(currentFatos || '', null, 'error', err);
-    addLog(err, 'error');
-    setStatus('SISP não encontrado', 'error');
-    return;
+// Extrai o BO de todos os frames de todas as abas SISP + fallback recente do storage
+async function extractBoDocumentFromTab(tab, options = {}) {
+  function isShellFrame(f) {
+    const text = (f && f.text) || '';
+    if (typeof MarkItDownCleaner !== 'undefined' && typeof MarkItDownCleaner.isPortalShellOnly === 'function') {
+      return MarkItDownCleaner.isPortalShellOnly(text);
+    }
+    const lower = text.toLowerCase();
+    const hasBo = /relato\s+individual|fatos?\s+comunicados?|hist[óo]rico\s+(?:dos\s+fatos|da\s+ocorr[êe]ncia)|encaminhamento\s+interno/i.test(lower);
+    if (hasBo) return false;
+    return /sess[aã]o\s+do\s+sisp|sess[aã]o\s+oauth|usu[aá]rios\s+on-?line|ciasc|\/portal\//i.test(lower);
   }
 
-  // 1. Garante injeção dos scripts MarkItDown e content frame a frame na aba
-  await injectScriptsInTabFrames(tab.id);
-
-  // Função para pontuar e priorizar o conteúdo do BO real descartando listas gerais
   function scoreFrameContent(f) {
-    if (!f || (!f.text && !f.html)) return -9999;
+    if (!f || (!f.text && !f.html)) return -10000;
     const text = (f.text || '').toLowerCase();
-    let score = 0;
+    if (isShellFrame(f)) return -10000;
 
+    let score = 0;
+    if (Array.isArray(f.relatos) && f.relatos.length > 0) score += 12000;
     if (/relato\s+individual/i.test(text)) score += 10000;
-    if (/hist[óo]rico\s+(?:dos\s+fatos|da\s+ocorr[êe]ncia)/i.test(text)) score += 3000;
-    if (/fatos?\s+comunicados?/i.test(text)) score += 2000;
+    if (/hist[óo]rico\s+(?:dos\s+fatos|da\s+ocorr[êe]ncia)|narrativa\s+dos\s+fatos|descri[çc][ãa]o\s+dos\s+fatos/i.test(text)) score += 3500;
+    if (/fatos?\s+comunicados?/i.test(text)) score += 2500;
     if (/partes\s+envolvidas|envolvidos\s+no\s+fato|comunicante|v[íi]tima|autor\b/i.test(text)) score += 1500;
     if (/dados\s+gerais\s+do\s+registro|boletim\s+de\s+ocorr[êe]ncia/i.test(text)) score += 1000;
     if (/encaminhamento\s+interno/i.test(text)) score += 800;
     if (/objetos?|ve[íi]culos?|valores/i.test(text)) score += 600;
 
-    // Penalização severa se for apenas a tabela/tela de Administração de Despachos sem relato individual
+    // Penalização pesada se for apenas a tela de listagem de despachos sem relato
     if (/administra[çc][ãa]o\s+de\s+despachos|registros\s+desta\s+unidade|recebidos\s+de\s+outras\s+unidades/i.test(text) && !/relato\s+individual/i.test(text)) {
       score -= 8000;
     }
@@ -1565,208 +2436,805 @@ async function triggerStep3_1() {
     return score;
   }
 
-  // 2. Tenta capturar frames via executeScript com busca específica pelo Relato Individual
-  let rawFullText = '';
-  let markdownConverted = '';
-  let relatoCapturadoDOM = '';
-  let frames = [];
-
   const scriptExtratorBO = () => {
     if (!document.body) return null;
-    const bodyText = document.body.innerText || document.body.textContent || '';
-    
-    // Extração específica do texto entre "Relato Individual" e "Outras Informações"
-    let relatoEspecifico = '';
-    const regexEntreRelatoEOutras = /(?:relato\s+individual|relato\s+individual\s*:)\s*([\s\S]*?)(?=(?:outras\s+informa[çc][õo]es|outras\s+informacoes|dados\s+do\s+relato|hist[óo]rico\s+de\s+altera[çc][õo]es|envolvidos\s+no\s+fato|dados\s+do\s+bo|classifica[çc][ãa]o|unidade\s+policial|\n##|\n#|$))/i;
-    const match = bodyText.match(regexEntreRelatoEOutras);
-    if (match && match[1] && match[1].trim().length > 15) {
-      relatoEspecifico = match[1].trim();
+
+    // Verifica se este frame ainda está carregando (overlay ou "Aguarde...")
+    let isLoading = false;
+    try {
+      const loader = document.querySelector('.ngx-overlay');
+      if (loader) {
+        const st = window.getComputedStyle ? window.getComputedStyle(loader) : null;
+        const visible = loader.style.opacity !== '0' && loader.style.display !== 'none' &&
+          (!st || (st.display !== 'none' && st.visibility !== 'hidden' && st.opacity !== '0'));
+        if (visible && (loader.offsetParent !== null || (loader.getBoundingClientRect && loader.getBoundingClientRect().height > 0))) {
+          isLoading = true;
+        }
+      }
+      const rawTop = (document.body.innerText || '').trim();
+      if (rawTop.length < 450 && /\baguarde\.{2,}/i.test(rawTop) && !/relato\s+individual|fatos?\s+comunicados?/i.test(rawTop)) {
+        isLoading = true;
+      }
+    } catch (e) {}
+
+    // Isola o container real do BO se houver modal de relatório ou árvore do BO aberta
+    let rootEl = document.body;
+    try {
+      const modalCandidates = Array.from(document.querySelectorAll('.modal.in, .modal.show, .modal[style*="display: block"], [role="dialog"], boin-arvore-registro, .arvore-registro'));
+      for (const el of modalCandidates) {
+        const r = el.getBoundingClientRect ? el.getBoundingClientRect() : { width: 0, height: 0 };
+        if (r.width === 0 || r.height === 0) continue;
+        const txt = el.innerText || '';
+        if (/relato\s+individual|fatos?\s+comunicados?|hist[óo]rico\s+(?:da\s+ocorr[êe]ncia|dos\s+fatos)/i.test(txt) && txt.length > 120) {
+          rootEl = el;
+          break;
+        }
+      }
+      if (rootEl === document.body) {
+        const fecharBtn = Array.from(document.querySelectorAll('button, a')).find(b => /fechar\s+relat/i.test((b.textContent || '').trim()));
+        if (fecharBtn) {
+          let p = fecharBtn.parentElement;
+          for (let up = 0; up < 6 && p && p !== document.body; up++, p = p.parentElement) {
+            const pTxt = p.innerText || '';
+            if (/relato\s+individual|fatos?\s+comunicados?/i.test(pTxt) && pTxt.length > 120) {
+              rootEl = p;
+              break;
+            }
+          }
+        }
+      }
+    } catch (e) {}
+
+    // Sincroniza valores vivos de campos Angular (textarea, input, select) no clone antes de ler innerHTML
+    let htmlOut = '';
+    try {
+      const clone = rootEl.cloneNode(true);
+      const origControls = rootEl.querySelectorAll('textarea, input, select');
+      const cloneControls = clone.querySelectorAll('textarea, input, select');
+      const len = Math.min(origControls.length, cloneControls.length);
+      for (let i = 0; i < len; i++) {
+        const orig = origControls[i];
+        const cl = cloneControls[i];
+        const tag = (orig.tagName || '').toLowerCase();
+        if (tag === 'textarea') {
+          cl.textContent = orig.value || '';
+        } else if (tag === 'input') {
+          const type = (orig.getAttribute('type') || 'text').toLowerCase();
+          if (type !== 'password' && type !== 'hidden' && type !== 'file') {
+            cl.setAttribute('value', orig.value || '');
+          }
+        } else if (tag === 'select') {
+          const selOpt = orig.options && orig.selectedIndex >= 0 ? orig.options[orig.selectedIndex] : null;
+          if (selOpt) {
+            const optClone = cl.options && cl.options[orig.selectedIndex];
+            if (optClone) optClone.setAttribute('selected', 'selected');
+          }
+        }
+      }
+      htmlOut = clone.innerHTML || '';
+    } catch (e) {
+      htmlOut = rootEl.innerHTML || '';
+    }
+
+    const bodyText = (rootEl.innerText || rootEl.textContent || '').trim();
+
+    // Extrai TODOS os blocos de Relato Individual / Histórico sem cortar por termos no meio da frase
+    const relatos = [];
+    const seenRelatos = new Set();
+    const relatoHeaderRe = /(?:^|\n)[ \t]*(?:relato\s+individual|hist[óo]rico\s+(?:da\s+ocorr[êe]ncia|dos\s+fatos)|narrativa\s+dos\s+fatos|descri[çc][ãa]o\s+dos\s+fatos)\s*:?[ \t]*/gi;
+    const sectionStopRe = /\n[ \t]*(?:outras\s+informa[çc][õo]es|outras\s+informacoes|dados\s+do\s+relato|hist[óo]rico\s+de\s+altera[çc][õo]es|envolvidos\s+no\s+fato|objetos|ve[íi]culos|anexos|encaminhamento\s+interno|hist[óo]rico\s+de\s+despachos|relato\s+individual|hist[óo]rico\s+(?:da\s+ocorr[êe]ncia|dos\s+fatos)|narrativa\s+dos\s+fatos|descri[çc][ãa]o\s+dos\s+fatos)[ \t]*:?/i;
+
+    let match;
+    while ((match = relatoHeaderRe.exec(bodyText)) !== null) {
+      const start = match.index + match[0].length;
+      const tail = bodyText.slice(start);
+      const stopMatch = sectionStopRe.exec(tail);
+      const trecho = (stopMatch ? tail.slice(0, stopMatch.index) : tail.slice(0, 12000)).trim();
+      if (trecho.length >= 25) {
+        const key = trecho.replace(/\s+/g, ' ').slice(0, 140).toLowerCase();
+        if (!seenRelatos.has(key)) {
+          seenRelatos.add(key);
+          relatos.push(trecho);
+        }
+      }
     }
 
     return {
-      html: document.body.innerHTML || '',
+      html: htmlOut,
       text: bodyText,
-      relatoIndividual: relatoEspecifico,
-      url: window.location.href || ''
+      relatos,
+      isLoading,
+      url: window.location.href || '',
+      isTopFrame: window.self === window.top
     };
   };
 
-  try {
-    const injectionResults = await executeInAllFrames(tab.id, scriptExtratorBO);
+  const maxWaitMs = typeof options.maxWaitMs === 'number' ? options.maxWaitMs : 9000;
+  const pollIntervalMs = 350;
+  const startTime = Date.now();
+  let triedOpenSummary = false;
+  let frames = [];
+  let tabsChecked = [];
+  let usedStorage = false;
+  let bestScore = -10000;
 
-    if (injectionResults && injectionResults.length > 0) {
-      frames = injectionResults
-        .map(frame => frame.result)
-        .filter(res => res && res.text && res.text.trim().length > 20);
-
-      // Verifica se algum frame já trouxe o relato individual direto
-      frames.forEach(f => {
-        if (f.relatoIndividual && f.relatoIndividual.length > relatoCapturadoDOM.length) {
-          relatoCapturadoDOM = f.relatoIndividual;
+  function extractRelatosFromPlainText(txt) {
+    const relatos = [];
+    const seen = new Set();
+    const relatoHeaderRe = /(?:^|\n)[ \t]*(?:relato\s+individual|hist[óo]rico\s+(?:da\s+ocorr[êe]ncia|dos\s+fatos)|narrativa\s+dos\s+fatos|descri[çc][ãa]o\s+dos\s+fatos)\s*:?[ \t]*/gi;
+    const sectionStopRe = /\n[ \t]*(?:outras\s+informa[çc][õo]es|outras\s+informacoes|dados\s+do\s+relato|hist[óo]rico\s+de\s+altera[çc][õo]es|envolvidos\s+no\s+fato|objetos|ve[íi]culos|anexos|encaminhamento\s+interno|hist[óo]rico\s+de\s+despachos|relato\s+individual|hist[óo]rico\s+(?:da\s+ocorr[êe]ncia|dos\s+fatos)|narrativa\s+dos\s+fatos|descri[çc][ãa]o\s+dos\s+fatos)[ \t]*:?/i;
+    let m;
+    while ((m = relatoHeaderRe.exec(txt || '')) !== null) {
+      const start = m.index + m[0].length;
+      const tail = txt.slice(start);
+      const stopMatch = sectionStopRe.exec(tail);
+      const trecho = (stopMatch ? tail.slice(0, stopMatch.index) : tail.slice(0, 12000)).trim();
+      if (trecho.length >= 25) {
+        const key = trecho.replace(/\s+/g, ' ').slice(0, 140).toLowerCase();
+        if (!seen.has(key)) {
+          seen.add(key);
+          relatos.push(trecho);
         }
-      });
+      }
     }
-  } catch (e) {
-    console.error('[Despacho IA] Erro ao inspecionar frames:', e);
+    return relatos;
   }
 
-  // 3. Verifica a pontuação do melhor frame encontrado
-  let bestScore = -9999;
-  frames.forEach(f => {
-    const s = scoreFrameContent(f);
-    if (s > bestScore) bestScore = s;
-  });
+  if (options.forceOpenSummary) {
+    triedOpenSummary = true;
+    addLog('Abrindo Resumo do BO no SISP...', 'info');
+    try { await sendToTab('STEP2_OPEN_BO'); } catch (e) {}
+    await sleep(500);
+  }
 
-  // Se o relato individual não estiver aberto na tela, tenta acionar STEP2_OPEN_BO para carregar os detalhes
-  if (bestScore < 2000 && !relatoCapturadoDOM) {
-    addLog('Relato do BO não visível. Abrindo detalhes do BO no SISP...', 'info');
+  while (true) {
+    const collectedFrames = [];
     try {
-      await sendToTab('STEP2_OPEN_BO');
-      await sleep(700);
-
-      const injectionResults2 = await executeInAllFrames(tab.id, scriptExtratorBO);
-      if (injectionResults2 && injectionResults2.length > 0) {
-        frames = injectionResults2
-          .map(frame => frame.result)
-          .filter(res => res && res.text && res.text.trim().length > 20);
-
-        frames.forEach(f => {
-          if (f.relatoIndividual && f.relatoIndividual.length > relatoCapturadoDOM.length) {
-            relatoCapturadoDOM = f.relatoIndividual;
+      tabsChecked = await findAllSispTabs(tab);
+      const perTabResults = await Promise.allSettled(tabsChecked.map(async t => {
+        const resList = await executeInAllFrames(t.id, scriptExtratorBO);
+        return (resList || []).map(item => ({
+          tabId: t.id,
+          tabUrl: t.url || '',
+          result: item && item.result ? item.result : null
+        }));
+      }));
+      perTabResults.forEach(entry => {
+        if (entry.status !== 'fulfilled' || !Array.isArray(entry.value)) return;
+        entry.value.forEach(item => {
+          if (item.result && item.result.text && item.result.text.trim().length > 10) {
+            collectedFrames.push(Object.assign({}, item.result, {
+              tabId: item.tabId,
+              tabUrl: item.tabUrl,
+              fromStorage: false
+            }));
           }
         });
+      });
+    } catch (e) {
+      console.error('[Despacho IA] Erro ao inspecionar frames multi-aba:', e);
+    }
+
+    // Fallback/complemento do cache recente do chrome.storage.local (ex.: content script em aba/frame recém-aberto)
+    usedStorage = false;
+    try {
+      const stored = await new Promise(r => chrome.storage.local.get([
+        '_sispRelatoText',
+        '_sispRelatoMarkdown',
+        '_sispBoNumber',
+        '_sispRelatoTimestamp'
+      ], r));
+      const ts = stored._sispRelatoTimestamp || 0;
+      const minTs = options.forceOpenSummary ? (Date.now() - 45000) : (startTime - 15000);
+      const sText = (stored._sispRelatoText || '').trim();
+      const sHasMarker = /relato\s+individual|hist[óo]rico\s+(?:da\s+ocorr[êe]ncia|dos\s+fatos)|fatos?\s+comunicados?/i.test(sText);
+      if (sText && ts >= minTs && sHasMarker && !isShellFrame({ text: sText })) {
+        const storageCandidate = {
+          html: '',
+          text: sText,
+          markdownCached: (stored._sispRelatoMarkdown || '').trim(),
+          relatos: extractRelatosFromPlainText(sText),
+          isLoading: false,
+          url: 'storage://_sispRelatoText',
+          isTopFrame: false,
+          fromStorage: true
+        };
+        collectedFrames.push(storageCandidate);
+        usedStorage = true;
       }
-    } catch(e) {}
+    } catch (e) {}
+
+    frames = collectedFrames;
+
+    bestScore = -10000;
+    let bestFrame = null;
+    let anyLoading = false;
+    frames.forEach(f => {
+      if (f.isLoading) anyLoading = true;
+      const s = scoreFrameContent(f);
+      if (s > bestScore) { bestScore = s; bestFrame = f; }
+    });
+
+    const elapsed = Date.now() - startTime;
+
+    // Cenário ideal: Relato Individual presente e frame vencedor pronto
+    if (bestScore >= 10000 && bestFrame && !bestFrame.isLoading) {
+      break;
+    }
+
+    // Se passou 2.5s sem encontrar BO real e ainda não tentou abrir o Resumo nesta execução
+    if (!options.skipStep2 && !triedOpenSummary && elapsed >= 2500 && bestScore < 2000) {
+      triedOpenSummary = true;
+      addLog('Relato do BO não visível. Tentando abrir Resumo do BO...', 'info');
+      setStatus('Abrindo Resumo do BO...', 'active');
+      try { await sendToTab('STEP2_OPEN_BO'); } catch (e) {}
+      await sleep(550);
+      continue;
+    }
+
+    // BO parcial válido (Fatos + Envolvidos) e nenhum frame carregando após 3.5s
+    if (bestScore >= 2000 && !anyLoading && elapsed >= 3500) {
+      break;
+    }
+
+    if (elapsed >= maxWaitMs) {
+      break;
+    }
+
+    setStatus('Aguardando SISP carregar o BO...', 'active');
+    await sleep(pollIntervalMs);
   }
 
-  // 4. Também verifica se o storage possui cache recente do Relato Individual
-  let relatoStorage = null;
-  try {
-    const stored = await new Promise(r => chrome.storage.local.get(['_sispRelatoText', '_sispRelatoMarkdown', '_sispRelatoTimestamp'], r));
-    if (stored._sispRelatoText && /relato\s+individual/i.test(stored._sispRelatoText)) {
-      const age = Date.now() - (stored._sispRelatoTimestamp || 0);
-      if (age < 120000) { // Menos de 2 minutos
-        relatoStorage = stored;
-      }
-    }
-  } catch(e) {}
-
-  // 5. Filtra frames com score relevante (elimina a tela de listagem de despachos)
+  // Seleção cirúrgica: descarta 100% casca do portal e frames irrelevantes
+  const minThreshold = bestScore >= 5000 ? 1500 : 800;
   const usefulFrames = frames
     .map(f => ({ frame: f, score: scoreFrameContent(f) }))
-    .filter(item => item.score > -2000)
+    .filter(item => item.score >= minThreshold)
     .sort((a, b) => b.score - a.score);
+
+  const allRelatos = [];
+  const seenGlobalRelatos = new Set();
+  usefulFrames.forEach(item => {
+    const arr = Array.isArray(item.frame.relatos) ? item.frame.relatos : [];
+    arr.forEach(rel => {
+      const key = rel.replace(/\s+/g, ' ').slice(0, 140).toLowerCase();
+      if (!seenGlobalRelatos.has(key)) {
+        seenGlobalRelatos.add(key);
+        allRelatos.push(rel);
+      }
+    });
+  });
+
+  let rawFullText = '';
+  let markdownConverted = '';
 
   if (usefulFrames.length > 0) {
     const engine = (typeof MarkItDownEngine !== 'undefined') ? new MarkItDownEngine() : null;
-    const texts = usefulFrames.map(item => item.frame.text.trim());
-    rawFullText = texts.join('\n\n---\n\n');
+    rawFullText = usefulFrames.map(item => item.frame.text.trim()).join('\n\n---\n\n');
 
-    if (engine) {
-      const mds = usefulFrames.map(item => engine.convert(item.frame.html || item.frame.text));
-      markdownConverted = mds.filter(m => m && m.trim().length > 0).join('\n\n---\n\n');
-    } else {
-      markdownConverted = rawFullText;
-    }
-  }
-
-  // Garante que o Relato Individual apareça SEMPRE no topo do documento (evita corte em BOs longos)
-  if (relatoCapturadoDOM) {
-    const previewRelato = relatoCapturadoDOM.slice(0, 120);
-    if (!rawFullText.slice(0, 1500).includes(previewRelato)) {
-      rawFullText = `RELATO INDIVIDUAL DOS FATOS:\n${relatoCapturadoDOM}\n\nDEMAIS DADOS DO REGISTRO:\n${rawFullText}`;
-    }
-    if (!markdownConverted.slice(0, 1500).includes(previewRelato)) {
-      markdownConverted = `## 4. RELATO INDIVIDUAL DOS FATOS (NARRATIVA PRINCIPAL)\n\n> **RELATO INDIVIDUAL INTEGRAL:**\n> ${relatoCapturadoDOM.replace(/\n+/g, '\n> ')}\n\n${markdownConverted}`;
-    }
-  }
-
-  // Mescla o relato individual do storage se complementar
-  if (relatoStorage && relatoStorage._sispRelatoText) {
-    if (!rawFullText || !/relato\s+individual/i.test(rawFullText)) {
-      rawFullText = (relatoStorage._sispRelatoText + '\n\n' + rawFullText).trim();
-      if (relatoStorage._sispRelatoMarkdown) {
-        markdownConverted = (relatoStorage._sispRelatoMarkdown + '\n\n' + markdownConverted).trim();
+    const mds = usefulFrames.map(item => {
+      const fText = item.frame.text.trim();
+      if (item.frame.fromStorage && item.frame.markdownCached) {
+        return item.frame.markdownCached;
       }
-    }
+      if (!engine) return fText;
+      const converted = engine.convert(item.frame.html || fText) || '';
+      // Proteção contra perda de texto na conversão HTML→Markdown
+      if (converted.trim().length < fText.length * 0.45 && fText.length > 100) {
+        return fText;
+      }
+      return converted.trim();
+    }).filter(m => m && m.length > 0);
+    markdownConverted = mds.join('\n\n---\n\n');
   }
 
-  if (!rawFullText && currentRelatoText) {
-    rawFullText = currentRelatoText;
+  // Garante TODOS os Relatos Individuais no topo do documento (prioridade jurídica máxima)
+  const relatoChars = allRelatos.reduce((acc, r) => acc + r.length, 0);
+  if (allRelatos.length > 0) {
+    const relatosBlockRaw = allRelatos
+      .map((r, i) => `RELATO ${i + 1}:\n${r}`)
+      .join('\n\n');
+    const relatosBlockMd = `## 4. RELATOS INDIVIDUAIS / DINÂMICA DOS FATOS (PRIORIDADE MÁXIMA)\n\n` +
+      allRelatos.map((r, i) => `### Relato ${i + 1}\n> ${r.replace(/\n+/g, '\n> ')}`).join('\n\n');
+
+    rawFullText = `${relatosBlockRaw}\n\n---\n\n${rawFullText}`;
+    markdownConverted = `${relatosBlockMd}\n\n---\n\n${markdownConverted}`;
   }
 
-  if (!markdownConverted && rawFullText) {
-    if (typeof MarkItDownEngine !== 'undefined') {
-      const engine = new MarkItDownEngine();
-      markdownConverted = engine.convert(rawFullText);
-    } else {
-      markdownConverted = rawFullText;
-    }
-  }
+  let boNum = _despachosCatalog
+    ? _despachosCatalog.extractBoNumberFromText(rawFullText + '\n' + markdownConverted)
+    : '';
 
-  // 6. Extração de Metadados (Número do BO e Fatos)
-  let boNum = '';
-  const matchBoNum = (rawFullText + '\n' + markdownConverted).match(/(?:boletim\s+de\s+ocorr[êe]ncia|bo|registro)[:\s#º°nN]*([0-9]{4,6}[\.\/][0-9]{4}[\.\/][0-9]{4,8}|[0-9]{1,8}[\/\-][0-9]{4}(?:-[A-Z]+)?)/i)
-    || (rawFullText + '\n' + markdownConverted).match(/([0-9]{5}\.[0-9]{4}\.[0-9]{7})/);
-  if (matchBoNum && matchBoNum[1]) {
-    boNum = matchBoNum[1].trim();
-  }
-
-  if (!currentFatos && rawFullText) {
+  let fatosLocal = currentFatos || '';
+  if (!fatosLocal && rawFullText) {
     const matchFato = rawFullText.match(/FATOS?\s+COMUNICADOS?[:\s]+([^\n\r]+)/i);
-    if (matchFato && matchFato[1]) {
-      currentFatos = matchFato[1].trim();
-    }
+    if (matchFato && matchFato[1]) fatosLocal = matchFato[1].trim();
   }
 
-  // Detecta também pelo botão 3.1 se há cientificação "Decidir posteriormente" no BO
-  if (hasDecidirPosteriormenteNoBO(rawFullText)) {
-    updateDecidirPosteriormenteVisibility(true);
-    addLog('Cientificação "Decidir posteriormente" detectada no BO — botão 4.1 habilitado ✓', 'warning');
-  }
+  const hasDecidir = hasDecidirPosteriormenteNoBO(rawFullText);
 
-  // 7. Sanitização e Frontmatter MarkItDown
   let markdownFinal = markdownConverted;
   if (typeof MarkItDownCleaner !== 'undefined' && markdownConverted) {
     markdownFinal = MarkItDownCleaner.sanitize(markdownConverted, {
       boNumber: boNum || '',
-      fato: currentFatos || currentTipo || ''
+      fato: fatosLocal || currentTipo || ''
     });
   }
 
-  if (!markdownFinal || markdownFinal.trim().length < 30) {
-    const emptyMsg = 'Nenhum texto de Boletim de Ocorrência detalhado encontrado na página. Abra o BO no SISP antes de resumir.';
-    renderAnalysisBox(currentFatos, null, 'warning', emptyMsg);
-    addLog(emptyMsg, 'warning');
-    setStatus('BO não encontrado na página', 'error');
-    return;
-  }
+  const quality = (typeof MarkItDownCleaner !== 'undefined' && typeof MarkItDownCleaner.evaluateCaptureQuality === 'function')
+    ? MarkItDownCleaner.evaluateCaptureQuality(markdownFinal, rawFullText, {
+        boNumber: boNum || '',
+        relatoCount: allRelatos.length,
+        relatoChars
+      })
+    : {
+        isValid: markdownFinal.trim().length >= 120,
+        level: allRelatos.length > 0 ? 'complete' : 'partial',
+        reason: 'Avaliação básica de captura.',
+        relatoCount: allRelatos.length,
+        relatoChars,
+        bodyChars: markdownFinal.trim().length
+      };
 
-  // Atualiza painel e métricas de tokens do MarkItDown
-  updateMarkItDownUI(markdownFinal, rawFullText);
+  const debugFrameSummary = frames
+    .slice(0, 6)
+    .map(f => {
+      const host = f.fromStorage ? 'storage' : ((f.url || '').slice(0, 35) || 'frame');
+      return `${host}:${(f.text || '').length}c${f.isLoading ? '(load)' : ''}`;
+    })
+    .join(', ');
 
-  const providerCfg = (typeof getProviderConfig === 'function') ? getProviderConfig(activeProvider) : { name: 'IA' };
-  addLog(`Chamando API ${providerCfg.name} para análise do BO...`, 'info');
+  return {
+    markdownFinal,
+    rawFullText,
+    boNum,
+    fatos: fatosLocal,
+    hasDecidir,
+    quality,
+    debugTabsCount: tabsChecked.length,
+    debugFramesCount: frames.length,
+    debugUsefulFramesCount: usefulFrames.length,
+    debugUsedStorage: usedStorage,
+    debugBestScore: bestScore,
+    debugFrameSummary
+  };
+}
+
+// Análise unificada (Resumo + Alertas + Top 1-3 Sugestões de Despacho)
+async function runUnifiedBoAnalysis(options = {}) {
+  if (isAnalyzing && !options.force) return;
+  const myRunId = (typeof options.runId === 'number') ? options.runId : (++currentFlowRunId);
+  activeAnalysisRunId = myRunId;
+  isAnalyzing = true;
+  hide('newBoBanner');
+  hide('captureRetryRow');
+  setResumoCollapsed(false);
+  updateCaptureQualityUI(null, '');
+  showSection('secResumoIA');
+  renderAnalysisBox(currentFatos || '', null, '', '⟳ Aguardando SISP e estruturando dados do BO...');
+  setStatus('Analisando BO com IA...', 'active');
+  addLog('Extraindo e estruturando dados do BO...', 'info');
 
   try {
-    const resumoRes = await gerarResumoRelatoIA(markdownFinal, currentFatos);
-    if (resumoRes.ok) {
-      currentResumoIA = resumoRes.resumo;
-      renderAnalysisBox(currentFatos, currentResumoIA);
-      addLog('Resumo IA gerado com sucesso', 'success');
-      const btn31 = document.getElementById('btnM3_1');
-      if (btn31) btn31.classList.add('success');
-      setStatus('Resumo gerado com sucesso ✓', 'success');
-    } else {
-      renderAnalysisBox(currentFatos, null, resumoRes.skipped ? 'warning' : 'error', resumoRes.message);
-      addLog(resumoRes.message, resumoRes.skipped ? 'warning' : 'error');
-      setStatus(resumoRes.skipped ? 'Configure a chave da IA em ⚙ REGRAS' : 'Falha na resposta da IA', 'error');
+    const tab = await findTargetTab();
+    if (myRunId !== activeAnalysisRunId) return;
+    if (!tab) {
+      const err = 'Nenhuma aba do SISP detectada! Abra o SISP para analisar o BO.';
+      renderAnalysisBox(currentFatos || '', null, 'error', err);
+      addLog(err, 'error');
+      setStatus('SISP não encontrado', 'error');
+      return;
     }
+
+    await ensureTabFramesInjected(tab.id, false);
+
+    const doc = await extractBoDocumentFromTab(tab, options);
+    if (myRunId !== activeAnalysisRunId) return;
+    addLog(`Abas SISP: ${doc.debugTabsCount} | Frames: ${doc.debugFramesCount} | Úteis: ${doc.debugUsefulFramesCount} | Storage: ${doc.debugUsedStorage ? 'sim' : 'não'} | Score: ${doc.debugBestScore}`, 'info');
+    if (doc.debugFrameSummary && doc.debugUsefulFramesCount === 0) {
+      addLog(`Diag frames: ${doc.debugFrameSummary}`, 'warning');
+    }
+
+    if (doc.markdownFinal || doc.rawFullText) {
+      updateMarkItDownUI(doc.markdownFinal, doc.rawFullText);
+    }
+
+    // PORTÃO DE QUALIDADE (Quality Gate): bloqueia envio de casca do portal / tela "Aguarde..." à IA
+    if (!doc.quality || !doc.quality.isValid) {
+      const reason = (doc.quality && doc.quality.reason) || 'O conteúdo do BO ainda não apareceu na tela do SISP.';
+      updateCaptureQualityUI(doc.quality || { level: 'invalid', reason }, doc.boNum);
+      renderAnalysisBox(
+        currentFatos,
+        null,
+        'warning',
+        `⚠ ${reason}\n\nNenhum token de IA foi gasto. Abra o Resumo do BO no SISP e clique em "📂 Abrir Resumo e Analisar".`
+      );
+      addLog(`Quality Gate bloqueou análise IA: ${reason}`, 'warning');
+      setStatus('BO ainda não carregado — tente novamente', 'warn');
+      return;
+    }
+
+    currentRawDoc = doc.rawFullText;
+    currentRelatoText = doc.rawFullText;
+    if (doc.fatos) currentFatos = doc.fatos;
+    if (doc.boNum) {
+      currentBoNumber = doc.boNum;
+      updateBoNumberBadge(currentBoNumber);
+    }
+    updateCaptureQualityUI(doc.quality, currentBoNumber);
+
+    const hasDecidir = !!(options.hasDecidirPosteriormente || doc.hasDecidir);
+    if (hasDecidir) {
+      updateDecidirPosteriormenteVisibility(true);
+      addLog('Cientificação "Decidir posteriormente" detectada no BO — botão 4.1 habilitado ✓', 'warning');
+    }
+
+    const providerCfg = (typeof getProviderConfig === 'function') ? getProviderConfig(activeProvider) : { name: 'IA' };
+    addLog(`Solicitando análise e sugestão de despacho ao ${providerCfg.name}...`, 'info');
+
+    const res = await gerarAnaliseUnificadaIA(doc.markdownFinal, currentFatos, {
+      boNumber: currentBoNumber,
+      hasDecidirPosteriormente: hasDecidir,
+      fallbackTipo: options.deterministicFallbackTipo || currentTipo || null
+    });
+    if (myRunId !== activeAnalysisRunId) return;
+
+    if (!res.ok) {
+      renderAnalysisBox(currentFatos, null, res.skipped ? 'warning' : 'error', res.message);
+      addLog(res.message, res.skipped ? 'warning' : 'error');
+      setStatus(res.skipped ? 'Configure a chave da IA em ⚙ REGRAS' : 'Falha na resposta da IA', 'error');
+      return;
+    }
+
+    if (res.numero_bo && !currentBoNumber) {
+      currentBoNumber = res.numero_bo;
+      updateBoNumberBadge(currentBoNumber);
+      updateCaptureQualityUI(doc.quality, currentBoNumber);
+    }
+    if (res.fato_principal && !currentFatos) {
+      currentFatos = res.fato_principal;
+    }
+
+    currentResumoIA = res.resumo || '';
+    currentAlertas = Array.isArray(res.alertas) ? res.alertas : [];
+    currentSuggestions = Array.isArray(res.sugestoes) ? res.sugestoes : [];
+
+    // Pré-seleciona delegacia externa sugerida pela IA (se válida e cadastrada)
+    if (res.unidade_externa_sugerida && findExternalUnitByCode(res.unidade_externa_sugerida)) {
+      suggestedExternalUnitCode = res.unidade_externa_sugerida;
+      selectedExternalUnitCode = res.unidade_externa_sugerida;
+      const uMeta = findExternalUnitByCode(res.unidade_externa_sugerida);
+      addLog(`Delegacia externa sugerida pela IA: ${uMeta.nome} (${uMeta.codigo})`, 'info');
+    } else {
+      suggestedExternalUnitCode = '';
+    }
+
+    renderAnalysisBox(currentFatos, currentResumoIA);
+    renderAlerts(currentAlertas);
+
+    showSection('secAnalysis');
+    renderSuggestions(currentSuggestions);
+
+    if (currentSuggestions.length > 0) {
+      selectDespacho(currentSuggestions[0].codigo);
+      const topLabel = currentProfile ? currentProfile.label : currentSuggestions[0].codigo;
+      addLog(`Sugestão principal: ${topLabel} (${currentSuggestions[0].confianca}%)`, 'success');
+    } else if (options.deterministicFallbackTipo) {
+      selectDespacho(options.deterministicFallbackTipo);
+    }
+
+    const btn31 = document.getElementById('btnM3_1');
+    if (btn31) btn31.classList.add('success');
+    setStatus('Análise concluída — revise o despacho e execute', 'success');
   } catch (e) {
-    const msg = 'Falha ao gerar resumo IA: ' + (e.message || e);
+    if (myRunId !== activeAnalysisRunId) return;
+    const msg = 'Falha ao analisar BO com IA: ' + (e.message || e);
     renderAnalysisBox(currentFatos, null, 'error', msg);
     addLog(msg, 'error');
     setStatus('Erro na chamada da IA', 'error');
+  } finally {
+    if (myRunId === activeAnalysisRunId) {
+      isAnalyzing = false;
+      isAutoMode = false;
+    }
+  }
+}
+
+// STEP 3.1 - Mantido como alias para análise unificada
+async function triggerStep3_1() {
+  await runUnifiedBoAnalysis();
+}
+
+// Adaptação opcional do texto do despacho atual ao caso concreto
+async function adaptCurrentDespachoWithIA() {
+  if (isAdapting || !currentTipo) return;
+  const editor = document.getElementById('despachoEditor');
+  const btnAdapt = document.getElementById('btnAdaptDespacho');
+  const btnRestore = document.getElementById('btnRestoreDespacho');
+  if (!editor) return;
+
+  const currentKey = providerKeys[activeProvider] || '';
+  const providerCfg = (typeof getProviderConfig === 'function') ? getProviderConfig(activeProvider) : { name: 'IA', defaultModel: 'gemini-2.5-flash' };
+  if (!currentKey || !currentKey.trim()) {
+    addLog(`Configure a chave de API do ${providerCfg.name} em ⚙ REGRAS para adaptar despachos.`, 'warning');
+    return;
+  }
+
+  const baseText = (currentDespachoOriginal || editor.value || '').trim();
+  if (!baseText) return;
+
+  isAdapting = true;
+  const origLabel = btnAdapt ? btnAdapt.textContent : '';
+  if (btnAdapt) { btnAdapt.disabled = true; btnAdapt.textContent = '⟳ Adaptando...'; }
+  setStatus('Adaptando despacho ao BO...', 'active');
+
+  try {
+    const built = (typeof BoAnalyzer !== 'undefined')
+      ? BoAnalyzer.buildAdaptDespachoPrompt({
+          markdownDoc: currentMarkdownDoc || currentRelatoText || '',
+          resumo: currentResumoIA || '',
+          despachoBase: baseText,
+          labelDespacho: currentProfile ? currentProfile.label : (TIPO_LABELS[currentTipo] || currentTipo)
+        })
+      : { systemInstruction: '', prompt: baseText };
+
+    const rawModel = providerModels[activeProvider] || providerCfg.defaultModel;
+    const model = (typeof normalizeDeprecatedModel === 'function') ? normalizeDeprecatedModel(activeProvider, rawModel) : rawModel;
+
+    const result = await callAIProvider({
+      provider: activeProvider,
+      model,
+      apiKey: currentKey,
+      prompt: built.prompt,
+      systemInstruction: built.systemInstruction,
+      enableWebSearch: false,
+      temperature: 0.1,
+      maxTokens: 4096
+    });
+
+    if (result && result.text) {
+      editor.value = result.text.trim();
+      currentDespacho = editor.value;
+      if (btnRestore) btnRestore.classList.remove('hidden');
+      addLog('Despacho adaptado ao caso concreto ✓ (clique em "↺ Padrão" para desfazer)', 'success');
+      setStatus('Despacho adaptado — confira antes de inserir', 'success');
+    }
+  } catch (e) {
+    addLog('Erro ao adaptar despacho: ' + (e.message || e), 'error');
+    setStatus('Falha ao adaptar despacho', 'error');
+  } finally {
+    isAdapting = false;
+    if (btnAdapt) { btnAdapt.disabled = false; btnAdapt.textContent = origLabel || '✨ Adaptar ao BO'; }
+  }
+}
+
+// Execução em cadeia confiável (Opção C)
+async function executeDespachoPipeline() {
+  if (isPipelineRunning) return;
+  const editor = document.getElementById('despachoEditor');
+  const textoDespacho = editor ? editor.value.trim() : (currentDespacho || '').trim();
+  if (!textoDespacho) {
+    addLog('Selecione ou digite um despacho antes de executar.', 'warning');
+    return;
+  }
+
+  const profile = currentProfile || (_despachosCatalog && currentTipo
+    ? _despachosCatalog.resolveExecutionProfile(currentTipo, rules, customRules)
+    : { fluxo: 'interno', requerDestinatario: false, pausarAntesDeSalvar: false, policial: '' });
+
+  isPipelineRunning = true;
+  pipelineAbortRequested = false;
+  isAutoMode = false;
+  let pausedForExternal = false;
+
+  const btnExec = document.getElementById('btnExecuteFlow');
+  const btnStop = document.getElementById('btnStopFlow');
+  const progressBox = document.getElementById('pipelineProgress');
+  if (btnExec) btnExec.disabled = true;
+  if (btnStop) btnStop.classList.remove('hidden');
+  if (progressBox) progressBox.classList.remove('hidden');
+  setPipePillState(4, '', '④ Inserir');
+  setPipePillState(5, '', '⑤ Dest.');
+  setPipePillState(6, '', '⑥ Salvar');
+  setPipePillState(7, '', '⑦ Resolver');
+
+  const chosenUnitCode = (profile.fluxo === 'externo' && selectedExternalUnitCode) ? selectedExternalUnitCode : '';
+  const chosenUnitMeta = chosenUnitCode ? findExternalUnitByCode(chosenUnitCode) : null;
+
+  try {
+    // Passo 4: Inserir despacho (e selecionar unidade externa se cadastrada/escolhida)
+    setPipePillState(4, 'running', chosenUnitMeta ? `④ ${chosenUnitMeta.codigo}...` : '④ Inserindo...');
+    setStatus(chosenUnitMeta ? `Selecionando ${chosenUnitMeta.nome} (${chosenUnitMeta.codigo}) e inserindo texto...` : `Inserindo despacho (${profile.fluxo})...`, 'active');
+    const wait4 = waitForStepResult(4, chosenUnitMeta ? 25000 : 15000);
+    await sendToTab('STEP4_INSERT_DESPACHO', { despacho: textoDespacho, fluxo: profile.fluxo, unitCode: chosenUnitCode });
+    const res4 = await wait4;
+    if (!res4.ok) {
+      setPipePillState(4, 'error', '④ Erro');
+      setStatus(res4.msg || 'Erro ao inserir despacho', 'error');
+      return;
+    }
+    setPipePillState(4, 'done', chosenUnitMeta ? `④ ${chosenUnitMeta.codigo} OK` : '④ Inserido');
+    if (pipelineAbortRequested) { setStatus('Execução interrompida', 'warn'); return; }
+
+    // Trava de segurança jurídica para Encaminhamento Externo:
+    // Só pausa se NÃO houver delegacia pré-cadastrada selecionada (Outra/manual)
+    // OU se "Salvar automaticamente" estiver desmarcado.
+    if (profile.pausarAntesDeSalvar && (!chosenUnitMeta || !automationPrefs.autoSalvar)) {
+      pausedForExternal = true;
+      setPipePillState(5, 'skipped', '⑤ Externo');
+      setPipePillState(6, '', '⑥ Encaminhar');
+      setPipePillState(7, 'skipped', '⑦ Manual');
+      if (chosenUnitMeta) {
+        setStatus(`${chosenUnitMeta.nome} (${chosenUnitMeta.codigo}) preenchida — confira e clique em "📤 Encaminhar externamente"`, 'warn');
+        addLog(`Unidade ${chosenUnitMeta.nome} (${chosenUnitMeta.codigo}) selecionada e despacho inserido. Aguardando clique em Encaminhar externamente.`, 'info');
+      } else {
+        setStatus('Texto inserido — selecione a DP no SISP e clique em "📤 Encaminhar externamente"', 'warn');
+        addLog('Fluxo externo pausado por segurança: selecione a Delegacia de destino no SISP e clique em "📤 Encaminhar externamente".', 'warning');
+      }
+      return;
+    }
+
+    // Passo 5: Incluir destinatário (se aplicável e configurado)
+    if (profile.fluxo === 'externo') {
+      setPipePillState(5, 'done', chosenUnitMeta ? `⑤ ${chosenUnitMeta.codigo}` : '⑤ Externo');
+    } else if (!profile.requerDestinatario) {
+      setPipePillState(5, 'skipped', '⑤ Dispensado');
+    } else if (!automationPrefs.autoDestinatario) {
+      setPipePillState(5, 'skipped', '⑤ Manual');
+    } else if (!profile.policial) {
+      setPipePillState(5, 'skipped', '⑤ Sem regra');
+      addLog('Nenhum policial configurado em ⚙ REGRAS para este despacho — pulando passo ⑤.', 'warning');
+    } else {
+      setPipePillState(5, 'running', '⑤ Dest...');
+      setStatus(`Incluindo destinatário (${profile.policial})...`, 'active');
+      const wait5 = waitForStepResult(5, 18000);
+      await sendToTab('STEP5_INCLUIR_DESTINATARIO', { policial: profile.policial });
+      const res5 = await wait5;
+      if (!res5.ok) {
+        setPipePillState(5, 'error', '⑤ Erro');
+        setStatus(res5.msg || 'Erro ao incluir destinatário', 'error');
+        return;
+      }
+      setPipePillState(5, 'done', '⑤ Dest. OK');
+    }
+    if (pipelineAbortRequested) { setStatus('Execução interrompida', 'warn'); return; }
+
+    // Passo 6: Salvar
+    if (!automationPrefs.autoSalvar) {
+      setPipePillState(6, 'skipped', '⑥ Manual');
+      setPipePillState(7, 'skipped', '⑦ Manual');
+      setStatus('Pronto! Confira no SISP e clique em ⑥ Salvar.', 'success');
+      return;
+    }
+    setPipePillState(6, 'running', '⑥ Salvando...');
+    setStatus('Salvando despacho...', 'active');
+    const wait6 = waitForStepResult(6, 15000);
+    await sendToTab('STEP6_SALVAR', { fluxo: profile.fluxo });
+    const res6 = await wait6;
+    if (!res6.ok) {
+      setPipePillState(6, 'error', '⑥ Erro');
+      setStatus(res6.msg || 'Erro ao salvar despacho', 'error');
+      return;
+    }
+    setPipePillState(6, 'done', '⑥ Salvo');
+    if (pipelineAbortRequested) { setStatus('Execução interrompida', 'warn'); return; }
+
+    // Passo 7: Marcar como resolvido
+    if (!automationPrefs.autoResolver) {
+      setPipePillState(7, 'skipped', '⑦ Manual');
+      sessionProcessedCount++;
+      show('secDone');
+      updateSessionCounter();
+      setStatus('Despacho salvo ✓ — clique em ⑦ Resolver ou Próximo BO', 'success');
+      return;
+    }
+
+    setPipePillState(7, 'running', '⑦ Resolvendo...');
+    setStatus('Marcando BO como resolvido...', 'active');
+    const wait7 = waitForStepResult(7, 15000);
+    await sendToTab('STEP7_RESOLVER');
+    const res7 = await wait7;
+    if (!res7.ok) {
+      setPipePillState(7, 'error', '⑦ Erro');
+      setStatus(res7.msg || 'Erro ao marcar como resolvido', 'error');
+      return;
+    }
+    setPipePillState(7, 'done', '⑦ Resolvido');
+    sessionProcessedCount++;
+    show('secDone');
+    updateSessionCounter();
+    setStatus('BO concluído com sucesso! ✓', 'success');
+
+    // Auto-abrir próximo BO se habilitado
+    if (automationPrefs.autoNext && !pipelineAbortRequested) {
+      addLog('Abrindo próximo BO automaticamente...', 'info');
+      await sleep(900);
+      if (!pipelineAbortRequested) {
+        const nextBtn = document.getElementById('btnNext');
+        if (nextBtn) nextBtn.click();
+      }
+    }
+  } finally {
+    isPipelineRunning = false;
+    if (btnStop) btnStop.classList.add('hidden');
+    updateExecuteButtonLabel();
+    updateExternalForwardUI(pausedForExternal);
+  }
+}
+
+// Execução dedicada do botão "📤 Encaminhar externamente"
+async function executeExternalForwardFlow() {
+  if (isPipelineRunning) return;
+
+  isPipelineRunning = true;
+  pipelineAbortRequested = false;
+  isAutoMode = false;
+
+  const btnExt = document.getElementById('btnEncaminharExterno');
+  const btnExec = document.getElementById('btnExecuteFlow');
+  const btnStop = document.getElementById('btnStopFlow');
+  const progressBox = document.getElementById('pipelineProgress');
+  if (btnExt) btnExt.disabled = true;
+  if (btnExec) btnExec.disabled = true;
+  if (btnStop) btnStop.classList.remove('hidden');
+  if (progressBox) progressBox.classList.remove('hidden');
+
+  try {
+    setPipePillState(6, 'running', '⑥ Encaminhando...');
+    setStatus('Clicando em "Encaminhar externamente" no SISP...', 'active');
+    const wait6 = waitForStepResult(6, 15000);
+    await sendToTab('STEP6_SALVAR', { fluxo: 'externo' });
+    const res6 = await wait6;
+    if (!res6.ok) {
+      setPipePillState(6, 'error', '⑥ Erro');
+      setStatus(res6.msg || 'Botão "Encaminhar externamente" não encontrado', 'error');
+      return;
+    }
+    setPipePillState(6, 'done', '⑥ Encaminhado');
+    addLog('BO encaminhado externamente com sucesso! ✓', 'success');
+
+    if (pipelineAbortRequested) {
+      setStatus('Execução interrompida', 'warn');
+      return;
+    }
+
+    if (automationPrefs.autoResolver) {
+      setPipePillState(7, 'running', '⑦ Resolvendo...');
+      setStatus('Marcando BO como resolvido...', 'active');
+      const wait7 = waitForStepResult(7, 15000);
+      await sendToTab('STEP7_RESOLVER');
+      const res7 = await wait7;
+      if (!res7.ok) {
+        setPipePillState(7, 'error', '⑦ Erro');
+        setStatus(res7.msg || 'Erro ao marcar como resolvido', 'error');
+        return;
+      }
+      setPipePillState(7, 'done', '⑦ Resolvido');
+      sessionProcessedCount++;
+      show('secDone');
+      updateSessionCounter();
+      setStatus('Encaminhado externamente e resolvido! ✓', 'success');
+
+      if (automationPrefs.autoNext && !pipelineAbortRequested) {
+        addLog('Abrindo próximo BO automaticamente...', 'info');
+        await sleep(900);
+        if (!pipelineAbortRequested) {
+          const nextBtn = document.getElementById('btnNext');
+          if (nextBtn) nextBtn.click();
+        }
+      }
+      return;
+    }
+
+    sessionProcessedCount++;
+    show('secDone');
+    updateSessionCounter();
+    setStatus('Encaminhado externamente com sucesso! ✓', 'success');
+  } finally {
+    isPipelineRunning = false;
+    if (btnStop) btnStop.classList.add('hidden');
+    updateExecuteButtonLabel();
+    updateExternalForwardUI(false);
   }
 }
 
@@ -1787,20 +3255,7 @@ function getPolicial(tipo) {
 
 // Next BO
 document.getElementById('btnNext').addEventListener('click', async () => {
-  isAutoMode = true;
-  window.scriptsInjected = false; // Reset to force re-verification
-  const tab = await findTargetTab();
-  if (!tab) {
-    addLog('Acesse o SISP primeiro!', 'error');
-    setStatus('Acesse o SISP', 'error');
-    return;
-  }
-  // Reset flow
-  resetFlowUI();
-
-  setStatus('Clicando no BO...', 'active');
-  addLog('Iniciando — clicando no próximo BO', 'info');
-  await sendToTab('STEP1_CLICK_BO');
+  await startBoFlow('Iniciando — clicando no próximo BO');
 });
 
 // ---- TABS ----
@@ -1906,24 +3361,54 @@ document.getElementById('btnAddRule').addEventListener('click', () => {
   }
 });
 
-// ---- DESPACHOS PERSONALIZADOS (ATÉ 20) ----
-function parseCustomRule(rawText) {
+const btnAddExternalUnitEl = document.getElementById('btnAddExternalUnit');
+if (btnAddExternalUnitEl) {
+  btnAddExternalUnitEl.addEventListener('click', () => {
+    if (externalUnits.length >= EXTERNAL_UNITS_MAX) {
+      addLog(`Limite máximo de ${EXTERNAL_UNITS_MAX} delegacias externas atingido.`, 'warning');
+      return;
+    }
+    externalUnits.push({ nome: '', codigo: '' });
+    saveExternalUnits();
+    renderExternalUnits();
+    const inputs = document.querySelectorAll('#externalUnitsContainer .eu-name');
+    if (inputs.length > 0) inputs[inputs.length - 1].focus();
+  });
+}
+
+const btnManageExternalUnitsEl = document.getElementById('btnManageExternalUnits');
+if (btnManageExternalUnitsEl) {
+  btnManageExternalUnitsEl.addEventListener('click', () => {
+    const panelConfig = document.getElementById('panelConfig');
+    if (panelConfig && !panelConfig.classList.contains('active')) {
+      document.getElementById('btnRegrasToggle').click();
+    }
+    setTimeout(() => {
+      const sec = document.getElementById('secExternalUnits');
+      if (sec) sec.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, 60);
+  });
+}
+
+// ---- DESPACHOS PERSONALIZADOS (ATÉ 30) ----
+function parseCustomRule(rawText, whenToUse) {
+  if (_despachosCatalog && typeof _despachosCatalog.parseCustomRule === 'function') {
+    return _despachosCatalog.parseCustomRule(rawText, whenToUse);
+  }
   if (!rawText || typeof rawText !== 'string' || !rawText.trim()) return null;
   const trimmed = rawText.trim();
   const match = trimmed.match(/^\s*\(([^)]+)\)\s*([\s\S]*)$/);
+  const extraWhen = typeof whenToUse === 'string' ? whenToUse.trim() : '';
   if (match) {
     const label = match[1].trim();
     const despacho = match[2].trim();
-    return {
-      label: label || 'Personalizado',
-      despacho: despacho || label
-    };
-  } else {
-    return {
-      label: trimmed.length > 25 ? trimmed.slice(0, 25).trim() + '...' : trimmed,
-      despacho: trimmed
-    };
+    return { label: label || 'Personalizado', despacho: despacho || label, whenToUse: extraWhen };
   }
+  return {
+    label: trimmed.length > 25 ? trimmed.slice(0, 25).trim() + '...' : trimmed,
+    despacho: trimmed,
+    whenToUse: extraWhen
+  };
 }
 
 function saveCustomRules() {
@@ -1937,13 +3422,13 @@ function saveCustomRules() {
 function updateCustomRulesCounter() {
   const counterEl = document.getElementById('customRulesCounter');
   if (counterEl) {
-    counterEl.textContent = `(${customRules.length} de 20 cadastrados)`;
+    counterEl.textContent = `(${customRules.length} de ${CUSTOM_RULES_MAX} cadastrados)`;
   }
   const btnAdd = document.getElementById('btnAddCustomRule');
   if (btnAdd) {
-    const isMax = customRules.length >= 20;
+    const isMax = customRules.length >= CUSTOM_RULES_MAX;
     btnAdd.disabled = isMax;
-    btnAdd.title = isMax ? 'Limite máximo de 20 despachos atingido' : '+ Adicionar Despacho Personalizado';
+    btnAdd.title = isMax ? `Limite máximo de ${CUSTOM_RULES_MAX} despachos atingido` : '+ Adicionar Despacho Personalizado';
   }
 }
 
@@ -1968,9 +3453,11 @@ function renderCustomRules() {
         <span class="slot-badge">#${i + 1}</span>
       </div>
       <button class="rule-remove cr-remove" data-i="${i}" title="Excluir regra">×</button>
-      <label>Despacho & Título (Menu Suspenso)</label>
+      <label>Despacho &amp; Título (Menu Suspenso / IA)</label>
       <textarea class="cr-text" data-i="${i}" placeholder="Ex: (Furto de Celular) Solicito diligências preliminares no local dos fatos e requisição das imagens de segurança.">${escapeHtml(rule.rawText || '')}</textarea>
-      <label>Nome do Policial</label>
+      <label>Quando a IA deve sugerir (opcional)</label>
+      <input type="text" class="cr-when" data-i="${i}" placeholder="Ex: furto de celular com IMEI informado" value="${escapeHtml(rule.whenToUse || '')}">
+      <label>Nome do Policial (deixe vazio se dispensar destinatário)</label>
       <input type="text" class="cr-pol" data-i="${i}" placeholder="Nome completo do policial conforme SISP" value="${escapeHtml(rule.policial || '')}">
     `;
     c.appendChild(div);
@@ -1982,6 +3469,16 @@ function renderCustomRules() {
       const idx = +e.target.dataset.i;
       if (customRules[idx]) {
         customRules[idx].rawText = e.target.value;
+        saveCustomRules();
+      }
+    });
+  });
+
+  c.querySelectorAll('.cr-when').forEach(inp => {
+    inp.addEventListener('input', e => {
+      const idx = +e.target.dataset.i;
+      if (customRules[idx]) {
+        customRules[idx].whenToUse = e.target.value;
         saveCustomRules();
       }
     });
@@ -2012,19 +3509,134 @@ function renderCustomRules() {
 const btnAddCustomRuleEl = document.getElementById('btnAddCustomRule');
 if (btnAddCustomRuleEl) {
   btnAddCustomRuleEl.addEventListener('click', () => {
-    if (customRules.length >= 20) {
-      addLog('Limite máximo de 20 despachos personalizados atingido.', 'warning');
+    if (customRules.length >= CUSTOM_RULES_MAX) {
+      addLog(`Limite máximo de ${CUSTOM_RULES_MAX} despachos personalizados atingido.`, 'warning');
       return;
     }
-    customRules.push({ rawText: '', policial: '' });
+    customRules.push({ rawText: '', whenToUse: '', policial: '' });
     saveCustomRules();
     renderCustomRules();
 
-    // Focar no novo campo textarea
     const textareas = document.querySelectorAll('#customRulesContainer .cr-text');
     if (textareas.length > 0) {
       textareas[textareas.length - 1].focus();
     }
+  });
+}
+
+// ---- BACKUP EXPORTAR / IMPORTAR REGRAS (JSON sem chaves de API) ----
+const btnExportRulesEl = document.getElementById('btnExportRules');
+if (btnExportRulesEl) {
+  btnExportRulesEl.addEventListener('click', () => {
+    const statusEl = document.getElementById('backupStatus');
+    const payload = {
+      schemaVersion: '3.1',
+      exportedAt: new Date().toISOString(),
+      rules: Array.isArray(rules) ? rules : [],
+      customRules: Array.isArray(customRules) ? customRules : [],
+      externalUnits: getValidExternalUnits(),
+      automationPrefs: Object.assign({}, DEFAULT_AUTOMATION_PREFS, automationPrefs)
+    };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `despacho-ia-regras-${new Date().toISOString().slice(0, 10)}.json`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    if (statusEl) {
+      statusEl.textContent = `Exportado com sucesso (${payload.rules.length} regras, ${payload.customRules.length} personalizados, ${payload.externalUnits.length} DPs). Chaves de API não incluídas.`;
+      statusEl.className = 'backup-status success';
+    }
+    addLog('Backup de regras exportado em JSON (sem chaves de API).', 'success');
+  });
+}
+
+const btnImportRulesEl = document.getElementById('btnImportRules');
+const inputImportRulesEl = document.getElementById('inputImportRules');
+if (btnImportRulesEl && inputImportRulesEl) {
+  btnImportRulesEl.addEventListener('click', () => {
+    inputImportRulesEl.value = '';
+    inputImportRulesEl.click();
+  });
+
+  inputImportRulesEl.addEventListener('change', e => {
+    const statusEl = document.getElementById('backupStatus');
+    const file = e.target.files && e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const parsed = JSON.parse(String(reader.result || ''));
+        if (!parsed || typeof parsed !== 'object' || (!Array.isArray(parsed.rules) && !Array.isArray(parsed.customRules) && !Array.isArray(parsed.externalUnits))) {
+          throw new Error('Formato JSON inválido. Esperado arquivo exportado pelo Despacho IA.');
+        }
+
+        if (Array.isArray(parsed.rules)) {
+          rules = parsed.rules
+            .filter(r => r && typeof r === 'object')
+            .map(r => ({
+              fato: String(r.fato || ''),
+              policial: String(r.policial || '').toUpperCase()
+            }));
+        }
+        if (Array.isArray(parsed.customRules)) {
+          customRules = parsed.customRules
+            .filter(r => r && typeof r === 'object')
+            .slice(0, CUSTOM_RULES_MAX)
+            .map(r => ({
+              rawText: String(r.rawText || ''),
+              whenToUse: String(r.whenToUse || ''),
+              policial: String(r.policial || '').toUpperCase()
+            }));
+        }
+        if (parsed.automationPrefs && typeof parsed.automationPrefs === 'object') {
+          automationPrefs = Object.assign({}, DEFAULT_AUTOMATION_PREFS, {
+            autoAnalyze: !!parsed.automationPrefs.autoAnalyze,
+            autoDestinatario: !!parsed.automationPrefs.autoDestinatario,
+            autoSalvar: !!parsed.automationPrefs.autoSalvar,
+            autoResolver: !!parsed.automationPrefs.autoResolver,
+            autoNext: !!parsed.automationPrefs.autoNext,
+            autoDetectBo: !!parsed.automationPrefs.autoDetectBo
+          });
+          applyAutomationCoherence('autoNext');
+          chrome.storage.local.set({ automationPrefs });
+          loadAutomationPrefsUI();
+        }
+
+        if (Array.isArray(parsed.externalUnits)) {
+          externalUnits = parsed.externalUnits
+            .filter(u => u && typeof u === 'object')
+            .slice(0, EXTERNAL_UNITS_MAX)
+            .map(u => ({
+              nome: String(u.nome || '').trim(),
+              codigo: String(u.codigo || '').replace(/\D/g, '').trim()
+            }));
+        }
+        saveRules();
+        saveCustomRules();
+        saveExternalUnits();
+        renderRules();
+        renderCustomRules();
+        renderExternalUnits();
+        updateExecuteButtonLabel();
+
+        if (statusEl) {
+          statusEl.textContent = `Importado: ${rules.length} regras, ${customRules.length} personalizados e ${externalUnits.length} DPs.`;
+          statusEl.className = 'backup-status success';
+        }
+        addLog(`Backup importado (${rules.length} regras, ${customRules.length} personalizados, ${externalUnits.length} DPs).`, 'success');
+      } catch (err) {
+        if (statusEl) {
+          statusEl.textContent = 'Erro ao importar: ' + err.message;
+          statusEl.className = 'backup-status error';
+        }
+        addLog('Erro ao importar backup JSON: ' + err.message, 'error');
+      }
+    };
+    reader.readAsText(file, 'utf-8');
   });
 }
 
@@ -2097,7 +3709,14 @@ function setStatus(text, state = '') {
 // ---- CONTROLE MANUAL ----
 document.getElementById('btnResetManual').addEventListener('click', (e) => {
   e.stopPropagation(); // Previne fechar/abrir a sanfona
+  currentFlowRunId++;
+  activeAnalysisRunId = currentFlowRunId;
+  isStartingFlow = false;
+  isAnalyzing = false;
   isAutoMode = false;
+  step1DoneRunId = -1;
+  step2DoneRunId = -1;
+  setStartButtonsBusy(false);
   resetFlowUI();
   setStatus('Pronto', '');
   addLog('Ciclo manual resetado', 'info');
@@ -2105,35 +3724,118 @@ document.getElementById('btnResetManual').addEventListener('click', (e) => {
 
 document.getElementById('btnM1').addEventListener('click', async () => { console.log('[Popup] Botão M1 clicado'); isAutoMode = false; await sendToTab('STEP1_CLICK_BO'); });
 document.getElementById('btnM2').addEventListener('click', async () => { console.log('[Popup] Botão M2 clicado'); isAutoMode = false; await triggerStep2(); });
-document.getElementById('btnM3').addEventListener('click', async () => { console.log('[Popup] Botão M3 clicado'); isAutoMode = false; await triggerStep3(); });
-document.getElementById('btnM3_1').addEventListener('click', async () => { console.log('[Popup] Botão M3.1 clicado'); isAutoMode = false; await triggerStep3_1(); });
+document.getElementById('btnM3').addEventListener('click', async () => { console.log('[Popup] Botão M3 clicado'); isAutoMode = false; await triggerStep3({ deterministicOnly: !automationPrefs.autoAnalyze }); });
+document.getElementById('btnM3_1').addEventListener('click', async () => { console.log('[Popup] Botão M3.1 clicado'); isAutoMode = false; await runUnifiedBoAnalysis(); });
+
+const btnToggleResumoCollapseEl = document.getElementById('btnToggleResumoCollapse');
+if (btnToggleResumoCollapseEl) {
+  btnToggleResumoCollapseEl.addEventListener('click', () => {
+    const body = document.getElementById('resumoCollapsibleBody');
+    const isCollapsed = body ? body.classList.contains('collapsed') : false;
+    setResumoCollapsed(!isCollapsed);
+  });
+}
+
+// Botões da nova UX v3.0: Executar em cadeia, Parar, Adaptar, Restaurar, Editor
+const btnExecuteFlowEl = document.getElementById('btnExecuteFlow');
+if (btnExecuteFlowEl) {
+  btnExecuteFlowEl.addEventListener('click', async () => {
+    await executeDespachoPipeline();
+  });
+}
+
+const btnStopFlowEl = document.getElementById('btnStopFlow');
+if (btnStopFlowEl) {
+  btnStopFlowEl.addEventListener('click', () => {
+    pipelineAbortRequested = true;
+    addLog('Interrupção solicitada pelo usuário...', 'warning');
+  });
+}
+
+const btnEncaminharExternoEl = document.getElementById('btnEncaminharExterno');
+if (btnEncaminharExternoEl) {
+  btnEncaminharExternoEl.addEventListener('click', async () => {
+    await executeExternalForwardFlow();
+  });
+}
+
+const btnAdaptDespachoEl = document.getElementById('btnAdaptDespacho');
+if (btnAdaptDespachoEl) {
+  btnAdaptDespachoEl.addEventListener('click', async () => {
+    await adaptCurrentDespachoWithIA();
+  });
+}
+
+const btnRestoreDespachoEl = document.getElementById('btnRestoreDespacho');
+if (btnRestoreDespachoEl) {
+  btnRestoreDespachoEl.addEventListener('click', () => {
+    const editor = document.getElementById('despachoEditor');
+    if (editor && currentDespachoOriginal != null) {
+      editor.value = currentDespachoOriginal;
+      currentDespacho = currentDespachoOriginal;
+      btnRestoreDespachoEl.classList.add('hidden');
+      addLog('Texto jurídico padrão restaurado.', 'info');
+    }
+  });
+}
+
+const despachoEditorEl = document.getElementById('despachoEditor');
+if (despachoEditorEl) {
+  despachoEditorEl.addEventListener('input', () => {
+    currentDespacho = despachoEditorEl.value;
+    const btnRestore = document.getElementById('btnRestoreDespacho');
+    if (btnRestore && currentDespachoOriginal != null) {
+      btnRestore.classList.toggle('hidden', despachoEditorEl.value === currentDespachoOriginal);
+    }
+    updateExecuteButtonLabel();
+  });
+}
+
+// Atalhos de teclado (quando foco não está em campo de edição)
+document.addEventListener('keydown', e => {
+  const tag = (document.activeElement && document.activeElement.tagName || '').toUpperCase();
+  const isEditing = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
+  if (isEditing) return;
+
+  const panelFlow = document.getElementById('panelFlow');
+  if (!panelFlow || !panelFlow.classList.contains('active') || panelFlow.classList.contains('hidden')) return;
+
+  if (e.key === '1' || e.key === '2' || e.key === '3') {
+    const idx = parseInt(e.key, 10) - 1;
+    if (currentSuggestions[idx]) {
+      e.preventDefault();
+      selectDespacho(currentSuggestions[idx].codigo);
+    }
+  } else if (e.altKey && e.key === 'Enter') {
+    e.preventDefault();
+    if (!isPipelineRunning) executeDespachoPipeline();
+  } else if (e.altKey && (e.key === 'n' || e.key === 'N')) {
+    e.preventDefault();
+    const secDone = document.getElementById('secDone');
+    if (secDone && !secDone.classList.contains('hidden')) {
+      document.getElementById('btnNext').click();
+    } else {
+      document.getElementById('btnStart').click();
+    }
+  }
+});
 
 document.getElementById('btnM4').addEventListener('click', async () => {
   console.log('[Popup] Botão M4 clicado');
   isAutoMode = false;
-  const tipo = document.getElementById('selectManualTipo').value;
-  if (!tipo && !currentDespacho) { addLog('Selecione o tipo de despacho', 'warning'); return; }
+  const editor = document.getElementById('despachoEditor');
+  const tipoSel = document.getElementById('selectManualTipo').value;
+  let desp = editor && editor.value.trim() ? editor.value.trim() : currentDespacho;
+  let fluxo = currentProfile ? currentProfile.fluxo : 'interno';
 
-  let desp = currentDespacho;
-  let pol = currentPolicial;
-
-  if (tipo) {
-    if (tipo.startsWith('custom_')) {
-      const idx = parseInt(tipo.replace('custom_', ''), 10);
-      const item = customRules[idx];
-      if (item) {
-        const parsed = parseCustomRule(item.rawText);
-        desp = parsed ? parsed.despacho : item.rawText;
-        pol = item.policial ? item.policial.toUpperCase() : '';
-      }
-    } else {
-      desp = DESPACHOS[tipo];
-      pol = getPolicial(tipo);
-    }
+  if (tipoSel) {
+    selectDespacho(tipoSel);
+    desp = currentDespacho;
+    fluxo = currentProfile ? currentProfile.fluxo : 'interno';
   }
+  if (!desp) { addLog('Selecione o tipo de despacho', 'warning'); return; }
 
-  document.getElementById('destinatarioName').textContent = pol || 'Nenhum policial';
-  await sendToTab('STEP4_INSERT_DESPACHO', { despacho: desp, rules });
+  await sendToTab('STEP4_INSERT_DESPACHO', { despacho: desp, fluxo, rules });
 });
 
 // ---- Botão 4.1 Decidir posteriormente ----
@@ -2142,50 +3844,27 @@ if (btnM4_1El) {
   btnM4_1El.addEventListener('click', async () => {
     console.log('[Popup] Botão M4.1 Decidir posteriormente clicado');
     isAutoMode = false;
-    currentTipo = 'decidir_posteriormente';
-    currentDespacho = DESPACHOS.decidir_posteriormente;
-    currentPolicial = getPolicial('decidir_posteriormente');
-
-    document.getElementById('destinatarioName').textContent = currentPolicial || 'Nenhum policial';
-    updateDespachoUI('decidir_posteriormente', currentDespacho);
-    addLog('Inserindo despacho: Decidir posteriormente (4.1)', 'info');
-    setStatus('Inserindo despacho...', 'active');
-    await sendToTab('STEP4_INSERT_DESPACHO', { despacho: currentDespacho, rules });
+    selectDespacho('decidir_posteriormente');
+    addLog('Despacho "Decidir posteriormente" selecionado (4.1) — pronto para inserir.', 'info');
+    setStatus('Decidir posteriormente selecionado', 'success');
   });
 }
 
 document.getElementById('btnM5').addEventListener('click', async () => {
   console.log('[Popup] Botão M5 clicado');
   isAutoMode = false;
-  const tipo = document.getElementById('selectManualTipo').value;
-  let pol = currentPolicial;
-
-  if (tipo) {
-    if (tipo.startsWith('custom_')) {
-      const idx = parseInt(tipo.replace('custom_', ''), 10);
-      const item = customRules[idx];
-      pol = item && item.policial ? item.policial.toUpperCase() : '';
-    } else {
-      pol = getPolicial(tipo);
-    }
-  } else if (!pol && currentTipo) {
-    if (currentTipo.startsWith('custom_')) {
-      const idx = parseInt(currentTipo.replace('custom_', ''), 10);
-      const item = customRules[idx];
-      pol = item && item.policial ? item.policial.toUpperCase() : '';
-    } else {
-      pol = getPolicial(currentTipo);
-    }
-  }
-
+  const tipo = document.getElementById('selectManualTipo').value || currentTipo;
+  const profile = _despachosCatalog && tipo ? _despachosCatalog.resolveExecutionProfile(tipo, rules, customRules) : null;
+  const pol = profile ? profile.policial : currentPolicial;
   await sendToTab('STEP5_INCLUIR_DESTINATARIO', { policial: pol });
 });
 
 document.getElementById('btnM6').addEventListener('click', async () => { 
   console.log('[Popup] Botão M6 clicado');
   isAutoMode = false; 
-  setStatus('Salvando...', 'active');
-  await sendToTab('STEP6_SALVAR'); 
+  const fluxo = currentProfile ? currentProfile.fluxo : 'interno';
+  setStatus(`Salvando (${fluxo})...`, 'active');
+  await sendToTab('STEP6_SALVAR', { fluxo }); 
 });
 document.getElementById('btnM7').addEventListener('click', async () => { 
   console.log('[Popup] Botão M7 clicado');
@@ -2194,51 +3873,20 @@ document.getElementById('btnM7').addEventListener('click', async () => {
   await sendToTab('STEP7_RESOLVER'); 
 });
 
-// ---- INSERIR OUTRO DESPACHO ----
+// ---- ESCOLHER OUTRO DESPACHO (carrega no editor com perfil e destinatário) ----
 document.getElementById('selectManualTipo').addEventListener('change', async (e) => {
   const tipo = e.target.value;
   if (!tipo) return;
   isAutoMode = false;
 
-  let desp = '';
-  let pol = '';
-  let label = '';
-
-  if (tipo.startsWith('custom_')) {
-    const idx = parseInt(tipo.replace('custom_', ''), 10);
-    const item = customRules[idx];
-    if (item) {
-      const parsed = parseCustomRule(item.rawText);
-      desp = parsed ? parsed.despacho : item.rawText;
-      pol = item.policial ? item.policial.toUpperCase() : '';
-      label = parsed ? parsed.label : 'Despacho Personalizado';
-    }
-  } else {
-    desp = DESPACHOS[tipo];
-    pol = getPolicial(tipo);
-    label = TIPO_LABELS[tipo] || tipo;
-  }
-
-  if (!desp) {
-    addLog(`Despacho não encontrado para: ${label || tipo}`, 'warning');
+  selectDespacho(tipo);
+  if (!currentDespacho) {
+    addLog(`Despacho não encontrado para: ${tipo}`, 'warning');
     setStatus('Despacho não configurado', 'warn');
-    e.target.value = '';
-    return;
+  } else {
+    addLog(`Despacho selecionado: ${currentProfile ? currentProfile.label : tipo}`, 'info');
+    setStatus('Despacho carregado — confira e clique em Executar', 'success');
   }
-
-  currentTipo = tipo;
-  currentDespacho = desp;
-  currentPolicial = pol;
-  
-  // Oculta a análise do BO e resumo IA para ficar mais minimalista
-  hide('secAnalysis');
-  hide('secResumoIA');
-  
-  document.getElementById('destinatarioName').textContent = currentPolicial || 'Nenhum policial';
-  addLog(`Inserindo despacho: ${label}`, 'info');
-  setStatus('Inserindo despacho...', 'active');
-  await sendToTab('STEP4_INSERT_DESPACHO', { despacho: currentDespacho, rules });
-  // Reset select para o label padrão
   e.target.value = '';
 });
 
